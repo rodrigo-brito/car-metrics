@@ -57,27 +57,40 @@ class VehicleController extends ChangeNotifier {
   bool _aMil = false;
 
   bool get running => _timer != null;
+
+  /// Conexão em andamento, pedida pelo celular ou pela tela do carro.
+  bool _starting = false;
+  bool get starting => _starting;
   int get tripElapsedMs => trip.startMs == 0 ? 0 : _clock() - trip.startMs;
 
   /// Conecta na fonte e, se deu certo, começa o laço de leitura. [runLoop] false deixa
-  /// o avanço por conta de quem chama [tick] (testes).
-  Future<bool> start(ObdSource src, {bool runLoop = true}) async {
+  /// o avanço por conta de quem chama [tick] (testes). [keepTrip] mantém os acumulados da
+  /// viagem, para reconectar no meio do caminho.
+  Future<bool> start(ObdSource src, {bool runLoop = true, bool keepTrip = false}) async {
     await stop();
     _source = src;
+    _starting = true;
     src.onStateChanged = notifyListeners;
     data.reset();
-    trip.reset(_clock());
+    if (!keepTrip) trip.reset(_clock());
     _aCool = _aBatt = _aMil = false;
     _o2Idx = 0;
     o2History.fillRange(0, o2History.length, 0.45);
     notifyListeners();
-    final ok = await src.begin();
+    final bool ok;
+    try {
+      ok = await src.begin();
+    } finally {
+      if (_source == src) _starting = false;
+    }
+    // parou ou trocou de fonte enquanto conectava
+    if (_source != src) return false;
     if (!ok) {
       notifyListeners();
       return false;
     }
     final now = _clock();
-    trip.reset(now);
+    if (!keepTrip) trip.reset(now);
     _lastIntegrate = now;
     _lastNotify = 0;
     if (runLoop) {
@@ -207,6 +220,7 @@ class VehicleController extends ChangeNotifier {
     _alert = null;
     final src = _source;
     _source = null;
+    _starting = false;
     if (src != null) {
       src.onStateChanged = null;
       await src.dispose();

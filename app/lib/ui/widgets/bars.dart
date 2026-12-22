@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../format.dart';
+import '../levels.dart';
 import '../theme.dart';
 import 'one_line.dart';
 
@@ -100,7 +101,7 @@ class TrimRow extends StatelessWidget {
                     final v = clampD(p, -25, 25);
                     wpx = v.abs() / 25 * half;
                     left = v >= 0 ? half : half - wpx;
-                    color = v.abs() < 8 ? Palette.ok : (v.abs() < 15 ? Palette.warn : Palette.bad);
+                    color = trimLevel(v).color;
                   }
                   return Stack(
                     children: [

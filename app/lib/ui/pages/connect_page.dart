@@ -44,21 +44,71 @@ class _ConnectPageState extends State<ConnectPage> {
   StreamSubscription<List<BleScanDevice>>? _scanSub;
   StreamSubscription<bool>? _isScanningSub;
 
+  /// Painel aberto por cima desta tela.
+  bool _inDashboard = false;
+  AppLifecycleListener? _lifecycle;
+
   @override
   void initState() {
     super.initState();
+    widget.controller.addListener(_onController);
     _init();
+  }
+
+  /// Com o Android Auto o Dart roda sem tela: permissões e varredura só quando ela aparecer.
+  Future<void> _untilVisible() async {
+    final st = WidgetsBinding.instance.lifecycleState;
+    if (st == AppLifecycleState.resumed) return;
+    final done = Completer<void>();
+    _lifecycle = AppLifecycleListener(onResume: () {
+      if (!done.isCompleted) done.complete();
+    });
+    await done.future;
+    _lifecycle?.dispose();
+    _lifecycle = null;
+  }
+
+  /// A tela do carro também conecta: acompanha aqui e abre o painel quando ficar pronto.
+  void _onController() {
+    final c = widget.controller;
+    if (_connecting || _inDashboard || !mounted) return;
+    if (c.starting != _carConnecting) setState(() => _carConnecting = c.starting);
+    if (c.running && WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) _openDashboard();
+  }
+
+  bool _carConnecting = false;
+
+  Future<void> _openDashboard() async {
+    if (_inDashboard) return;
+    _inDashboard = true;
+    _autoConnect = false;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => DashboardScreen(controller: widget.controller)),
+    );
+    _inDashboard = false;
+    // voltou do painel (desconectou): lista de novo, sem reconectar sozinho
+    if (mounted && widget.autoScan) await _scan();
   }
 
   Future<void> _init() async {
     final saved = await DevicePrefs.load();
     if (!mounted) return;
     setState(() => _saved = saved);
-    if (widget.autoScan) await _scan();
+    if (!widget.autoScan) return;
+    await _untilVisible();
+    if (!mounted) return;
+    final c = widget.controller;
+    if (c.running) {
+      await _openDashboard();
+    } else if (!c.starting) {
+      await _scan();
+    }
   }
 
   @override
   void dispose() {
+    widget.controller.removeListener(_onController);
+    _lifecycle?.dispose();
     _scanSub?.cancel();
     _isScanningSub?.cancel();
     super.dispose();
@@ -186,6 +236,7 @@ class _ConnectPageState extends State<ConnectPage> {
   }
 
   Future<void> _start(ObdSource src, {required String label, SavedDevice? saveAs}) async {
+    if (widget.controller.starting || widget.controller.running) return; // o carro já conectou
     setState(() {
       _connecting = true;
       _connectingTo = label;
@@ -209,11 +260,7 @@ class _ConnectPageState extends State<ConnectPage> {
       if (mounted) setState(() => _saved = saveAs);
     }
     if (!mounted) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => DashboardScreen(controller: widget.controller)),
-    );
-    // voltou do painel (desconectou): lista de novo, sem reconectar sozinho
-    if (mounted && widget.autoScan) await _scan();
+    await _openDashboard();
   }
 
   @override
@@ -261,7 +308,7 @@ class _ConnectPageState extends State<ConnectPage> {
   List<Widget> _buildHeader({bool compact = false}) {
     final c = widget.controller;
     final saved = _saved;
-    final busy = _connecting;
+    final busy = _connecting || _carConnecting;
     final msg = _msg;
     return [
       SizedBox(height: compact ? 0 : 12),
@@ -325,7 +372,7 @@ class _ConnectPageState extends State<ConnectPage> {
         label: const Text('Inclinômetro (sem OBD)'),
       ),
       const SizedBox(height: 16),
-      if (_connecting)
+      if (busy)
         ListenableBuilder(
           listenable: c,
           builder: (context, _) => Row(
@@ -334,7 +381,7 @@ class _ConnectPageState extends State<ConnectPage> {
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  '$_connectingTo · ${obdStateName(c.state)}',
+                  '${_connecting ? _connectingTo : 'Android Auto'} · ${obdStateName(c.state)}',
                   style: const TextStyle(color: Palette.muted),
                 ),
               ),
@@ -384,7 +431,7 @@ class _ConnectPageState extends State<ConnectPage> {
           ),
         ),
       for (final d in _devices)
-        _DeviceTile(device: d, isDefault: d.id == savedId, enabled: !_connecting, onTap: () => _connect(d)),
+        _DeviceTile(device: d, isDefault: d.id == savedId, enabled: !_connecting && !_carConnecting, onTap: () => _connect(d)),
       if (_devices.isNotEmpty)
         const Padding(
           padding: EdgeInsets.only(top: 12),

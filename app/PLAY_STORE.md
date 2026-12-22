@@ -35,6 +35,23 @@ A mensagem "failed to strip debug symbols" aparece quando falta o
 "Android SDK Command-line Tools"). Os símbolos já vão separados para
 `BUNDLE-METADATA`, e o `.aab` é válido mesmo com a mensagem.
 
+### Com Android Auto
+
+O bundle acima sai **sem** o Android Auto. Para incluir:
+
+```bash
+flutter build appbundle --release -P android-auto=true
+```
+
+Envie esse bundle em **Testes → Teste interno**, não em produção, e com um `versionCode` só dele:
+
+- No carro, o Android Auto só abre este tipo de app se ele veio da Play. APK instalado pelo
+  cabo não aparece, nem com "fontes desconhecidas" ligado. O teste interno serve e não passa
+  pela revisão da Play.
+- O Google não tem categoria para painel OBD. O app se declara como IOT (ver o estado de um
+  dispositivo), e a regra dessa categoria pensa em casa conectada: em produção, a revisão pode recusar.
+- Antes do primeiro envio: Play Console → Configurações avançadas → Formatos → Adicionar → Android Auto.
+
 ## 3. Play Console
 
 1. Crie a conta de desenvolvedor (taxa única de US$ 25). Contas pessoais novas
