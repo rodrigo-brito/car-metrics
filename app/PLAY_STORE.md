@@ -50,7 +50,8 @@ Envie esse bundle em **Testes → Teste interno**, não em produção, e com um 
   pela revisão da Play.
 - O Google não tem categoria para painel OBD. O app se declara como IOT (ver o estado de um
   dispositivo), e a regra dessa categoria pensa em casa conectada: em produção, a revisão pode recusar.
-- Antes do primeiro envio: Play Console → Configurações avançadas → Formatos → Adicionar → Android Auto.
+- Em Configurações avançadas → Formatos → Adicionar formato, o Android Auto não aparecia antes do primeiro
+  envio (visto em 22/12/2026). "Android Automotive OS" é outro produto (carro com Android embutido): não ative.
 
 ## 3. Play Console
 
