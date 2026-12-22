@@ -35,6 +35,22 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- Android Auto. Não há categoria para painel OBD; IOT (ver o estado de um dispositivo) é a mais próxima. -->
+        <service
+            android:name=".PainelCarAppService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="androidx.car.app.CarAppService" />
+                <category android:name="androidx.car.app.category.IOT" />
+            </intent-filter>
+        </service>
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc" />
+        <!-- 6 = primeira versão com abas (TabTemplate) -->
+        <meta-data
+            android:name="androidx.car.app.minCarApiLevel"
+            android:value="6" />
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />

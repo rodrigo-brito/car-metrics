@@ -11,6 +11,10 @@ val keystoreProperties = Properties().apply {
     val f = rootProject.file("key.properties")
     if (f.exists()) f.inputStream().use { load(it) }
 }
+
+// O Android Auto só entra no release a pedido, para não arriscar a revisão da versão pública:
+//   flutter build appbundle --release -Pandroid-auto=true
+val androidAuto = providers.gradleProperty("android-auto").orNull == "true"
 val hasUploadKey = keystoreProperties.getProperty("storeFile") != null
 
 android {
@@ -34,7 +38,10 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
+
+    if (!androidAuto) sourceSets.getByName("release").manifest.srcFile("src/semAuto/AndroidManifest.xml")
 
     signingConfigs {
         if (hasUploadKey) {
@@ -66,4 +73,13 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    implementation("androidx.car.app:app:1.8.0")
+    implementation("androidx.car.app:app-projected:1.8.0")
+
+    androidTestImplementation("androidx.car.app:app-testing:1.8.0")
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
 }

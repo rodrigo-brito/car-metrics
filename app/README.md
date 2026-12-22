@@ -40,6 +40,35 @@ amarelo piscando conectando/sem ECU, vermelho erro), nome da página, fonte, sel
 
 Deslize para trocar de página ou toque nas abas embaixo. Dark mode sempre.
 
+## Android Auto
+
+Na tela do carro o app tem três abas, só de leitura: **Dirigir** (velocímetro com arco de rpm,
+consumo, média, motor, bateria e carga), **Motor** (carga, borboleta, admissão, MAP e trims) e
+**Status** (adaptador, luz de injeção, códigos de falha, viagem e `Reconectar`). Dirigir e Motor
+são mostradores grandes (Car API 8), em quantidade que preenche a tela sem rolar: seis em 720p,
+oito em 1080p, três ou quatro com o resto em texto nas telas baixas (800×480). Carros mais antigos
+recebem uma versão mais simples.
+O Google não permite tela livre neste tipo de app: a disposição é a dos modelos dele, e
+`PainelArt.kt` desenha as imagens que vão dentro. As faixas de cor vêm de `lib/ui/levels.dart`,
+as mesmas do celular. Para ver a tela no Desktop Head Unit sem adaptador nem toque no celular,
+use `--dart-define=SIMULAR=true`.
+
+- Conecta sozinho no adaptador padrão, sem abrir o app no celular, e tenta de novo a cada 10 s
+  se falhar. O primeiro pareamento e a permissão de Bluetooth são feitos antes, no celular.
+- Celular e carro dividem a mesma conexão e a mesma viagem (`CarLink.kt` guarda o motor Flutter).
+- Apagar falhas fica só no celular.
+- `lib/car/car_snapshot.dart` monta o que aparece, `lib/car/car_bridge.dart` conecta e envia,
+  `PainelScreen.kt` desenha. Títulos e quantidade de itens não podem variar: o Android Auto
+  contaria como tela nova e fecharia o app depois de cinco.
+
+Para instalar no carro, veja [PLAY_STORE.md](PLAY_STORE.md). Para testar sem carro, use o
+[Desktop Head Unit](https://developer.android.com/training/cars/testing/dhu) com o APK de depuração
+e a `Simulação` aberta no celular. Teste da sessão do carro, com um emulador ligado:
+
+```bash
+cd android && ./gradlew :app:connectedDebugAndroidTest
+```
+
 ## Estrutura
 
 Mesma separação do firmware: transporte, protocolo e interface.

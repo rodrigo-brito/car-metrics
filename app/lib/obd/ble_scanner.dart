@@ -51,6 +51,14 @@ class BlePermissions {
     }
     return null;
   }
+
+  /// Só consulta, sem abrir diálogo: serve quando não há tela aberta (Android Auto). No
+  /// Android 11- conectar pelo endereço não exige permissão em tempo de execução.
+  static Future<bool> granted() async {
+    if (!Platform.isAndroid) return true;
+    final info = await DeviceInfoPlugin().androidInfo;
+    return info.version.sdkInt < 31 || await Permission.bluetoothConnect.isGranted;
+  }
 }
 
 /// Varredura BLE com flutter_blue_plus.
@@ -78,6 +86,15 @@ class BleScanner {
       if (st != BluetoothAdapterState.on) return 'ligue o Bluetooth';
     }
     return null;
+  }
+
+  /// Adaptador ligado agora, sem pedir para ligar.
+  static Future<bool> isAdapterOn() async {
+    final st = await FlutterBluePlus.adapterState
+        .where((s) => s != BluetoothAdapterState.unknown)
+        .first
+        .timeout(const Duration(seconds: 3), onTimeout: () => BluetoothAdapterState.unknown);
+    return st == BluetoothAdapterState.on;
   }
 
   /// Varre por [seconds] s e emite a lista acumulada (só dispositivos com nome ou com FFF0),

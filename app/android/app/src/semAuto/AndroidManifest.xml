@@ -1,0 +1,9 @@
+<!-- Release sem -Pandroid-auto=true: tira o Android Auto do que vai para a Play (ver PLAY_STORE.md) -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <service android:name=".PainelCarAppService" tools:node="remove" />
+        <meta-data android:name="com.google.android.gms.car.application" tools:node="remove" />
+        <meta-data android:name="androidx.car.app.minCarApiLevel" tools:node="remove" />
+    </application>
+</manifest>

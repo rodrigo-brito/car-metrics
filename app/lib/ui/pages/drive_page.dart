@@ -3,9 +3,9 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../../app/vehicle_controller.dart';
-import '../../config.dart';
 import '../../data/vehicle_data.dart';
 import '../format.dart';
+import '../levels.dart';
 import '../theme.dart';
 import '../widgets/gauge.dart';
 import '../widgets/one_line.dart';
@@ -24,50 +24,33 @@ class DrivePage extends StatelessWidget {
     final moving = (d.speedKmh ?? 0) > 2;
 
     // consumo: km/l em movimento, l/h parado
-    final ValueTile consumo;
-    if (moving) {
-      final kml = d.kmPerL;
-      final c = kml == null
-          ? Palette.muted
-          : kml >= 12
-              ? Palette.ok
-              : kml >= 8
-                  ? Palette.warn
-                  : Palette.bad;
-      consumo = ValueTile(label: 'consumo', value: fmt(kml, (kml ?? 0) >= 10 ? 0 : 1), unit: 'km/l', accent: c);
-    } else {
-      consumo = ValueTile(
-        label: 'consumo',
-        value: fmt(d.fuelLph, 1),
-        unit: 'l/h',
-        accent: d.fuelLph == null ? Palette.muted : Palette.accent,
-      );
-    }
+    final kml = d.kmPerL;
+    final consumo = moving
+        ? ValueTile(
+            label: 'consumo',
+            value: fmt(kml, (kml ?? 0) >= 10 ? 0 : 1),
+            unit: 'km/l',
+            accent: kmPerLLevel(kml).color,
+          )
+        : ValueTile(
+            label: 'consumo',
+            value: fmt(d.fuelLph, 1),
+            unit: 'l/h',
+            accent: fuelLphLevel(d.fuelLph).color,
+          );
     final avg = t.avgKmPerL;
     final media = ValueTile(
       label: 'média',
       value: fmt(avg, (avg ?? 0) >= 10 ? 0 : 1),
       unit: 'km/l',
-      accent: avg == null
-          ? Palette.muted
-          : avg >= 10
-              ? Palette.ok
-              : avg >= 7
-                  ? Palette.warn
-                  : Palette.bad,
+      accent: avgKmPerLLevel(avg).color,
     );
     final tc = d.coolantC;
     final motor = ValueTile(
       label: 'motor',
       value: fmt(tc, 0),
       unit: '°C',
-      accent: tc == null
-          ? Palette.muted
-          : tc > alertCoolantC
-              ? Palette.bad
-              : tc < 70
-                  ? Palette.accent
-                  : Palette.ok,
+      accent: coolantLevel(tc).color,
       barPct: tc == null ? null : (tc - 40) / 90 * 100,
     );
     final v = d.batteryV;
@@ -75,13 +58,7 @@ class DrivePage extends StatelessWidget {
       label: 'bateria',
       value: fmt(v, 1),
       unit: 'V',
-      accent: v == null
-          ? Palette.muted
-          : (v < alertBatteryV || v > 15.0)
-              ? Palette.bad
-              : v < 13.2
-                  ? Palette.warn
-                  : Palette.ok,
+      accent: batteryLevel(v).color,
     );
 
     final load = LoadCard(loadPct: d.loadPct, throttlePct: d.throttlePct);
