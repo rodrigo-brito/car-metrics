@@ -1,13 +1,15 @@
 name: painel_tr4
 description: Painel OBD2, computador de bordo no celular, lendo o adaptador ELM327 (KONNWEI) por BLE.
 publish_to: 'none'
-version: 1.1.0+4
+version: 1.2.0+5
 
 environment:
   sdk: ^3.5.0
 
 dependencies:
   flutter:
+    sdk: flutter
+  flutter_localizations:
     sdk: flutter
   # transporte BLE (serviço FFF0 do KONNWEI)
   flutter_blue_plus: ^1.33.0

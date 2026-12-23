@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/vehicle_controller.dart';
 import '../../data/vehicle_data.dart';
+import '../../l10n/strings.dart';
 import '../format.dart';
 import '../theme.dart';
 import '../widgets/bars.dart';
@@ -24,27 +25,27 @@ class DiagPage extends StatelessWidget {
 
     return TwoColumnList(
       left: [
-        InfoLine('luz injeção', d.milOn ? 'ACESA' : 'apagada', color: d.milOn ? Palette.bad : Palette.ok),
+        InfoLine(tr.milLabel, d.milOn ? tr.milOn : tr.milOff, color: d.milOn ? Palette.bad : Palette.ok),
         InfoLine(
-          'falhas',
-          '${d.dtcCount}${dist > 0 ? '   ${fmt(dist, 0)} km com luz' : ''}',
+          tr.faults,
+          '${d.dtcCount}${dist > 0 ? '   ${fmt(dist, 0)} ${tr.kmWithMil}' : ''}',
           color: d.dtcCount > 0 ? Palette.warn : Palette.txt,
         ),
         if (!d.dtcsRead)
-          const InfoLine('códigos', 'lendo...', color: Palette.muted)
+          InfoLine(tr.codes, tr.reading, color: Palette.muted)
         else if (d.dtcs.isEmpty)
-          const InfoLine('códigos', 'nenhum', color: Palette.ok)
+          InfoLine(tr.codes, tr.none, color: Palette.ok)
         else
           _DtcChips(codes: d.dtcs),
       ],
       right: [
         const Divider(color: Palette.line),
-        InfoLine('veículo', d.vin.isEmpty ? '--' : d.vin),
-        InfoLine('norma', d.obdStd.isEmpty ? '--' : d.obdStd),
-        InfoLine('protocolo', src == null || src.protocol.isEmpty ? '--' : src.protocol),
-        InfoLine('fonte', src == null ? obdStateName(ObdState.idle) : '${src.name}  ${obdStateName(src.state)}'),
+        InfoLine(tr.vehicle, d.vin.isEmpty ? '--' : d.vin),
+        InfoLine(tr.standard, d.obdStd.isEmpty ? '--' : d.obdStd),
+        InfoLine(tr.protocol, src == null || src.protocol.isEmpty ? '--' : src.protocol),
+        InfoLine(tr.source, src == null ? obdStateName(ObdState.idle) : '${src.name}  ${obdStateName(src.state)}'),
         InfoLine(
-          'sinal',
+          tr.signal,
           rssi == 0 ? '--' : '$rssi dBm',
           color: rssi == 0
               ? Palette.muted
@@ -54,7 +55,7 @@ class DiagPage extends StatelessWidget {
                       ? Palette.warn
                       : Palette.bad,
         ),
-        InfoLine('erro', err.isEmpty ? '-' : err, color: err.isEmpty ? Palette.txt : Palette.bad, wrap: true),
+        InfoLine(tr.stError, err.isEmpty ? '-' : err, color: err.isEmpty ? Palette.txt : Palette.bad, wrap: true),
       ],
       tail: [
         const SizedBox(height: 16),
@@ -64,13 +65,13 @@ class DiagPage extends StatelessWidget {
             final reread = OutlinedButton.icon(
               onPressed: src == null ? null : controller.requestDtcs,
               icon: const Icon(Icons.refresh),
-              label: const OneLine('Reler códigos'),
+              label: OneLine(tr.rereadCodes),
             );
             final clear = FilledButton.icon(
               style: FilledButton.styleFrom(backgroundColor: Palette.bad, foregroundColor: Colors.black),
               onPressed: src == null ? null : () => _confirmClear(context),
               icon: const Icon(Icons.delete_forever),
-              label: const OneLine('Apagar falhas'),
+              label: OneLine(tr.clearFaults),
             );
             if (box.maxWidth < 300) {
               return Column(
@@ -84,9 +85,9 @@ class DiagPage extends StatelessWidget {
           },
         ),
         const SizedBox(height: 8),
-        const Text(
-          'Apagar envia o modo 04 à ECU: limpa os códigos e a luz de injeção, mas não a causa.',
-          style: TextStyle(color: Palette.muted, fontSize: 12),
+        Text(
+          tr.clearHint,
+          style: const TextStyle(color: Palette.muted, fontSize: 12),
         ),
       ],
     );
@@ -97,14 +98,14 @@ class DiagPage extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: Palette.panel,
-        title: const Text('Apagar falhas?'),
-        content: const Text('Os códigos armazenados e a luz de injeção serão apagados na ECU.'),
+        title: Text(tr.clearTitle),
+        content: Text(tr.clearBody),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr.cancel)),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: Palette.bad, foregroundColor: Colors.black),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Apagar'),
+            child: Text(tr.clear),
           ),
         ],
       ),
@@ -113,7 +114,7 @@ class DiagPage extends StatelessWidget {
     final done = await controller.clearDtcs();
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(done ? 'Falhas apagadas' : 'A ECU não confirmou o apagamento')),
+      SnackBar(content: Text(done ? tr.cleared : tr.clearFailed)),
     );
   }
 }
@@ -129,7 +130,7 @@ class _DtcChips extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SizedBox(width: 108, child: OneLine('códigos', style: TextStyle(color: Palette.muted, fontSize: 14))),
+          SizedBox(width: 108, child: OneLine(tr.codes, style: const TextStyle(color: Palette.muted, fontSize: 14))),
           Expanded(
             child: Wrap(
               spacing: 6,

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../l10n/strings.dart';
 import '../../app/device_prefs.dart';
 import '../../app/vehicle_controller.dart';
 import '../../data/vehicle_data.dart';
@@ -129,7 +130,7 @@ class _ConnectPageState extends State<ConnectPage> {
       }
       return true;
     } catch (e) {
-      if (mounted) setState(() => _msg = 'Bluetooth indisponível: $e');
+      if (mounted) setState(() => _msg = '${tr.btUnavailable}: $e');
       return false;
     }
   }
@@ -160,7 +161,7 @@ class _ConnectPageState extends State<ConnectPage> {
       onError: (Object e) {
         if (mounted) {
           setState(() {
-            _msg = 'varredura falhou: $e';
+            _msg = '${tr.scanFailed}: $e';
             _scanning = false;
           });
         }
@@ -227,7 +228,7 @@ class _ConnectPageState extends State<ConnectPage> {
   Future<void> _startMock() async {
     _autoConnect = false;
     await BleScanner.stop().catchError((_) {});
-    await _start(MockSource(), label: 'simulação');
+    await _start(MockSource(), label: tr.simulation);
   }
 
   Future<void> _cancel() async {
@@ -248,11 +249,11 @@ class _ConnectPageState extends State<ConnectPage> {
     setState(() => _connecting = false);
     if (_cancelled) {
       if (ok) await widget.controller.stop();
-      if (mounted) setState(() => _msg = 'conexão cancelada');
+      if (mounted) setState(() => _msg = tr.connCancelled);
       return;
     }
     if (!ok) {
-      setState(() => _msg = src.lastError.isEmpty ? 'não conectou em $label' : '$label: ${src.lastError}');
+      setState(() => _msg = src.lastError.isEmpty ? '${tr.notConnectedTo} $label' : '$label: ${src.lastError}');
       return;
     }
     if (saveAs != null) {
@@ -328,9 +329,9 @@ class _ConnectPageState extends State<ConnectPage> {
         decoration: BoxDecoration(color: Palette.line, borderRadius: BorderRadius.circular(2)),
       ),
       const SizedBox(height: 12),
-      const Text(
-        'computador de bordo · adaptador ELM327 por Bluetooth',
-        style: TextStyle(color: Palette.muted, fontSize: 14),
+      Text(
+        tr.tagline,
+        style: const TextStyle(color: Palette.muted, fontSize: 14),
       ),
       SizedBox(height: compact ? 12 : 20),
       if (saved != null) ...[
@@ -348,7 +349,7 @@ class _ConnectPageState extends State<ConnectPage> {
             child: FilledButton.icon(
               onPressed: busy || _scanning ? null : _scan,
               icon: const Icon(Icons.bluetooth_searching),
-              label: const Text('Procurar'),
+              label: Text(tr.search),
             ),
           ),
           const SizedBox(width: 8),
@@ -356,7 +357,7 @@ class _ConnectPageState extends State<ConnectPage> {
             child: OutlinedButton.icon(
               onPressed: busy ? null : _startMock,
               icon: const Icon(Icons.play_circle_outline),
-              label: const Text('Simulação'),
+              label: Text(tr.simulationButton),
             ),
           ),
         ],
@@ -369,7 +370,7 @@ class _ConnectPageState extends State<ConnectPage> {
                   MaterialPageRoute<void>(builder: (_) => const InclinePage(standalone: true)),
                 ),
         icon: const Icon(Icons.terrain),
-        label: const Text('Inclinômetro (sem OBD)'),
+        label: Text(tr.inclineNoObd),
       ),
       const SizedBox(height: 16),
       if (busy)
@@ -385,7 +386,7 @@ class _ConnectPageState extends State<ConnectPage> {
                   style: const TextStyle(color: Palette.muted),
                 ),
               ),
-              TextButton(onPressed: _cancel, child: const Text('Cancelar')),
+              TextButton(onPressed: _cancel, child: Text(tr.cancel)),
             ],
           ),
         ),
@@ -402,13 +403,13 @@ class _ConnectPageState extends State<ConnectPage> {
     return [
       Row(
         children: [
-          const Expanded(
+          Expanded(
             child: Text(
-              'DISPOSITIVOS BLUETOOTH',
-              style: TextStyle(color: Palette.muted, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1),
+              tr.btDevices,
+              style: const TextStyle(color: Palette.muted, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1),
             ),
           ),
-          if (_scanning) const Text('procurando...', style: TextStyle(color: Palette.muted, fontSize: 12)),
+          if (_scanning) Text(tr.searching, style: const TextStyle(color: Palette.muted, fontSize: 12)),
         ],
       ),
       if (_scanning)
@@ -417,28 +418,26 @@ class _ConnectPageState extends State<ConnectPage> {
           child: LinearProgressIndicator(color: Palette.accent, backgroundColor: Palette.line),
         ),
       if (!_scanned && !_scanning)
-        const Padding(
-          padding: EdgeInsets.only(top: 8),
-          child: Text('Toque em "Procurar".', style: TextStyle(color: Palette.muted)),
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(tr.tapSearch, style: const TextStyle(color: Palette.muted)),
         ),
       if (_scanned && !_scanning && _devices.isEmpty)
-        const Padding(
-          padding: EdgeInsets.only(top: 8),
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
           child: Text(
-            'Nenhum dispositivo encontrado. O adaptador só aparece com a ignição no contato '
-            'e some enquanto outro aparelho estiver conectado nele (ele aceita um cliente por vez).',
-            style: TextStyle(color: Palette.muted),
+            tr.noDevices,
+            style: const TextStyle(color: Palette.muted),
           ),
         ),
       for (final d in _devices)
         _DeviceTile(device: d, isDefault: d.id == savedId, enabled: !_connecting && !_carConnecting, onTap: () => _connect(d)),
       if (_devices.isNotEmpty)
-        const Padding(
-          padding: EdgeInsets.only(top: 12),
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
           child: Text(
-            'Toque num dispositivo para conectar; ele passa a ser o padrão. O painel ESP32, se estiver '
-            'ligado, perde a conexão enquanto o app estiver em uso.',
-            style: TextStyle(color: Palette.muted, fontSize: 12),
+            tr.tapDevice,
+            style: const TextStyle(color: Palette.muted, fontSize: 12),
           ),
         ),
     ];
@@ -471,7 +470,7 @@ class _SavedCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('padrão', style: TextStyle(color: Palette.muted, fontSize: 12)),
+                  Text(tr.isDefault, style: const TextStyle(color: Palette.muted, fontSize: 12)),
                   Text(
                     saved.label,
                     maxLines: 1,
@@ -481,10 +480,10 @@ class _SavedCard extends StatelessWidget {
                 ],
               ),
             ),
-            TextButton(onPressed: enabled ? onConnect : null, child: const Text('Conectar')),
+            TextButton(onPressed: enabled ? onConnect : null, child: Text(tr.connect)),
             IconButton(
               onPressed: enabled ? onForget : null,
-              tooltip: 'Esquecer padrão',
+              tooltip: tr.forgetDefault,
               icon: const Icon(Icons.close, color: Palette.muted, size: 20),
             ),
           ],
@@ -516,11 +515,11 @@ class _DeviceTile extends StatelessWidget {
           color: hi ? Palette.accent : Palette.muted,
         ),
         title: Text(
-          device.name.isEmpty ? '(sem nome)' : device.name,
+          device.name.isEmpty ? tr.noName : device.name,
           style: TextStyle(color: hi ? Palette.txt : Palette.muted, fontWeight: FontWeight.w600),
         ),
         subtitle: Text(
-          '${device.id}${device.hasFff0 ? '  [FFF0]' : ''}${isDefault ? '  · padrão' : ''}',
+          '${device.id}${device.hasFff0 ? '  [FFF0]' : ''}${isDefault ? '  · ${tr.isDefault}' : ''}',
           style: const TextStyle(color: Palette.muted, fontSize: 12),
         ),
         trailing: Text('${device.rssi} dBm', style: const TextStyle(color: Palette.muted)),

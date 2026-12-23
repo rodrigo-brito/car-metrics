@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/strings.dart';
 import '../format.dart';
 import '../theme.dart';
 import 'bars.dart';
@@ -145,9 +146,9 @@ class LoadCard extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
                 child: Column(
                   children: [
-                    _row('carga', loadPct, Palette.accent),
+                    _row(tr.load, loadPct, Palette.accent),
                     const SizedBox(height: 8),
-                    _row('borboleta', throttlePct, Palette.ok),
+                    _row(tr.throttle, throttlePct, Palette.ok),
                   ],
                 ),
               ),

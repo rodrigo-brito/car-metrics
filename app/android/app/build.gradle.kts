@@ -41,6 +41,9 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // só os idiomas do app: sem isto o Android poderia escolher um que só as bibliotecas têm
+    androidResources.localeFilters += listOf("en", "pt", "es")
+
     if (!androidAuto) sourceSets.getByName("release").manifest.srcFile("src/semAuto/AndroidManifest.xml")
 
     signingConfigs {

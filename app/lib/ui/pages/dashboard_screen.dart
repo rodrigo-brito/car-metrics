@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../l10n/strings.dart';
 import '../../app/vehicle_controller.dart';
 import '../theme.dart';
 import '../widgets/alert_overlay.dart';
@@ -16,7 +17,7 @@ class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key, required this.controller});
   final VehicleController controller;
 
-  static const pageNames = ['DIRIGIR', 'MOTOR', 'DIAGNÓSTICO', 'INCLINAÇÃO'];
+  static List<String> get pageNames => [tr.pageDrive, tr.pageEngine, tr.pageDiag, tr.pageIncline];
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();

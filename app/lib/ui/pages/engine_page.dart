@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/vehicle_controller.dart';
 import '../../data/vehicle_data.dart';
+import '../../l10n/strings.dart';
 import '../format.dart';
 import '../theme.dart';
 import '../widgets/bars.dart';
@@ -19,21 +20,21 @@ class EnginePage extends StatelessWidget {
     final o2s2 = d.o2s2V;
     return TwoColumnList(
       left: [
-        BarRow(label: 'carga', pct: d.loadPct, color: Palette.accent, text: '${fmt(d.loadPct, 0)}%'),
-        BarRow(label: 'borboleta', pct: d.throttlePct, color: Palette.ok, text: '${fmt(d.throttlePct, 0)}%'),
+        BarRow(label: tr.load, pct: d.loadPct, color: Palette.accent, text: '${fmt(d.loadPct, 0)}%'),
+        BarRow(label: tr.throttle, pct: d.throttlePct, color: Palette.ok, text: '${fmt(d.throttlePct, 0)}%'),
         const SizedBox(height: 8),
         Row(
           children: [
             Expanded(child: KeyValue('MAP', '${fmt(d.mapKpa, 0)} kPa')),
-            Expanded(child: KeyValue('admissão', '${fmt(d.intakeC, 0)} °C')),
+            Expanded(child: KeyValue(tr.intake, '${fmt(d.intakeC, 0)} °C')),
           ],
         ),
         Row(
           children: [
-            Expanded(child: KeyValue('avanço', '${fmt(d.timingDeg, 0)}°')),
+            Expanded(child: KeyValue(tr.timing, '${fmt(d.timingDeg, 0)}°')),
             Expanded(
               child: KeyValue(
-                'malha',
+                tr.loop,
                 fuelSystemName(d.fuelSystem),
                 color: d.fuelSystem == 2
                     ? Palette.ok
@@ -49,10 +50,10 @@ class EnginePage extends StatelessWidget {
         const Divider(color: Palette.line),
         Row(
           children: [
-            Expanded(child: KeyValue('sonda 1', '${fmt(d.o2s1V, 2)} V')),
+            Expanded(child: KeyValue(tr.o2s1, '${fmt(d.o2s1V, 2)} V')),
             Expanded(
               child: KeyValue(
-                'sonda 2',
+                tr.o2s2,
                 '${fmt(o2s2, 2)} V',
                 color: o2s2 == null
                     ? Palette.muted
@@ -66,13 +67,13 @@ class EnginePage extends StatelessWidget {
         const SizedBox(height: 6),
         O2Sparkline(history: controller.o2History, index: controller.o2Index),
         const Divider(color: Palette.line),
-        TrimRow(label: 'trim curto', pct: d.stftPct),
-        TrimRow(label: 'trim longo', pct: d.ltftPct),
-        const Padding(
-          padding: EdgeInsets.only(top: 4),
+        TrimRow(label: tr.trimShort, pct: d.stftPct),
+        TrimRow(label: tr.trimLong, pct: d.ltftPct),
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
           child: Text(
-            'Num flex, o trim longo andando para o positivo depois de abastecer indica etanol no tanque.',
-            style: TextStyle(color: Palette.muted, fontSize: 12),
+            tr.flexHint,
+            style: const TextStyle(color: Palette.muted, fontSize: 12),
           ),
         ),
       ],

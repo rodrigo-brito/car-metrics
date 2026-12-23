@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../l10n/strings.dart';
 import '../config.dart';
 import '../data/vehicle_data.dart';
 import '../obd/obd_source.dart';
@@ -176,7 +177,7 @@ class VehicleController extends ChangeNotifier {
     if (cool != null && cool > alertCoolantC) {
       if (!_aCool) {
         _aCool = true;
-        _showAlert('MOTOR QUENTE', '${fmt(cool, 0)} °C', severe: true);
+        _showAlert(tr.alertHot, '${fmt(cool, 0)} °C', severe: true);
       }
     } else {
       _aCool = false;
@@ -185,7 +186,7 @@ class VehicleController extends ChangeNotifier {
     if (engineOn && v != null && v < alertBatteryV) {
       if (!_aBatt) {
         _aBatt = true;
-        _showAlert('BATERIA BAIXA', '${fmt(v, 1)} V', severe: false);
+        _showAlert(tr.alertBattery, '${fmt(v, 1)} V', severe: false);
       }
     } else if (v != null && v >= alertBatteryV + 0.3) {
       _aBatt = false;
@@ -193,7 +194,7 @@ class VehicleController extends ChangeNotifier {
     if (data.milOn) {
       if (!_aMil) {
         _aMil = true;
-        _showAlert('LUZ DE INJEÇÃO', '${data.dtcCount} ${data.dtcCount == 1 ? 'falha' : 'falhas'}', severe: false);
+        _showAlert(tr.alertMil, '${data.dtcCount} ${data.dtcCount == 1 ? tr.fault : tr.faults}', severe: false);
       }
     } else {
       _aMil = false;

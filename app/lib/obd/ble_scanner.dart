@@ -4,6 +4,7 @@ import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import '../l10n/strings.dart';
 import '../config.dart';
 import 'ble_link.dart';
 
@@ -41,12 +42,12 @@ class BlePermissions {
     if (info.version.sdkInt >= 31) {
       final r = await [Permission.bluetoothScan, Permission.bluetoothConnect].request();
       if (r.values.any((s) => !s.isGranted)) {
-        return 'permita "Dispositivos por perto" (Bluetooth) para este app nas configurações do Android';
+        return tr.permNearby;
       }
     } else {
       final r = await Permission.locationWhenInUse.request();
       if (!r.isGranted) {
-        return 'no Android 11 ou anterior a varredura Bluetooth exige a permissão de localização';
+        return tr.permLocation;
       }
     }
     return null;
@@ -69,7 +70,7 @@ class BleScanner {
 
   /// Garante o adaptador ligado (no Android pede para ligar). Devolve null se ok, ou a mensagem.
   static Future<String?> ensureAdapterOn() async {
-    if (!await FlutterBluePlus.isSupported) return 'este aparelho não tem Bluetooth LE';
+    if (!await FlutterBluePlus.isSupported) return tr.noBle;
     var st = await FlutterBluePlus.adapterState.first;
     if (st != BluetoothAdapterState.on) {
       if (Platform.isAndroid) {
@@ -83,7 +84,7 @@ class BleScanner {
           .where((s) => s != BluetoothAdapterState.unknown)
           .first
           .timeout(const Duration(seconds: 5), onTimeout: () => BluetoothAdapterState.unknown);
-      if (st != BluetoothAdapterState.on) return 'ligue o Bluetooth';
+      if (st != BluetoothAdapterState.on) return tr.turnOnBt;
     }
     return null;
   }

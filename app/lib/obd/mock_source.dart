@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import '../l10n/strings.dart';
 import '../config.dart';
 import '../data/vehicle_data.dart';
 import 'obd_source.dart';
@@ -46,7 +47,7 @@ class MockSource extends ObdSource {
   @override
   String get name => 'Mock';
   @override
-  String get protocol => 'simulação';
+  String get protocol => tr.simulation;
   @override
   int get signalDbm => -55;
 

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'l10n/strings.dart';
 import 'app/vehicle_controller.dart';
 import 'car/car_bridge.dart';
 import 'obd/mock_source.dart';
@@ -31,11 +33,21 @@ class PainelApp extends StatefulWidget {
   State<PainelApp> createState() => _PainelAppState();
 }
 
-class _PainelAppState extends State<PainelApp> {
+class _PainelAppState extends State<PainelApp> with WidgetsBindingObserver {
   late final VehicleController _controller = widget.controller ?? VehicleController();
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeLocales(List<Locale>? locales) => setState(() {});
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     if (widget.controller == null) _controller.dispose();
     super.dispose();
   }
@@ -43,6 +55,11 @@ class _PainelAppState extends State<PainelApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      // trocar o idioma remonta as telas: elas leem os textos direto de tr
+      key: ValueKey(tr.code),
+      locale: Locale(tr.code),
+      supportedLocales: [for (final s in Strings.all) Locale(s.code)],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       title: 'Painel OBD2',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),

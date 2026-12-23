@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../l10n/strings.dart';
 import '../../config.dart';
 import '../../incline/incline_controller.dart';
 import '../theme.dart';
@@ -45,14 +46,11 @@ class _InclinePageState extends State<InclinePage> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: Palette.panel,
-        title: const Text('Zerar inclinômetro?'),
-        content: const Text(
-          'Pare o carro num lugar plano, com o celular já preso no suporte na posição de uso. '
-          'A posição atual passa a valer 0° nos dois sentidos.',
-        ),
+        title: Text(tr.inclineZeroTitle),
+        content: Text(tr.inclineZeroBody),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Zerar')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr.inclineZero)),
         ],
       ),
     );
@@ -69,7 +67,7 @@ class _InclinePageState extends State<InclinePage> {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Palette.panel,
-        title: const Text('Inclinômetro', style: TextStyle(fontWeight: FontWeight.w700)),
+        title: Text(tr.inclinometer, style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: SafeArea(child: body),
     );
@@ -80,20 +78,20 @@ class _InclinePageState extends State<InclinePage> {
     final roll = inc?.rollDeg;
     final pitch = inc?.pitchDeg;
     final lateral = _Dial(
-      title: 'LATERAL',
+      title: tr.roll,
       angle: roll,
       level: roll == null ? null : rollLevel(roll),
-      direction: roll == null || roll.abs() < 0.5 ? 'nivelado' : (roll > 0 ? 'para a direita' : 'para a esquerda'),
+      direction: roll == null || roll.abs() < 0.5 ? tr.level : (roll > 0 ? tr.toRight : tr.toLeft),
       painter: (a, c) => _RearCarPainter(a, c, inclineRollWarn, inclineRollDanger),
-      maxText: 'máx  esq ${_c.maxRollLeft.toStringAsFixed(0)}°   dir ${_c.maxRollRight.toStringAsFixed(0)}°',
+      maxText: '${tr.max}  ${tr.leftShort} ${_c.maxRollLeft.toStringAsFixed(0)}°   ${tr.rightShort} ${_c.maxRollRight.toStringAsFixed(0)}°',
     );
     final longitudinal = _Dial(
-      title: 'LONGITUDINAL',
+      title: tr.pitch,
       angle: pitch,
       level: pitch == null ? null : pitchLevel(pitch),
-      direction: pitch == null || pitch.abs() < 0.5 ? 'nivelado' : (pitch > 0 ? 'subida' : 'descida'),
+      direction: pitch == null || pitch.abs() < 0.5 ? tr.level : (pitch > 0 ? tr.uphill : tr.downhill),
       painter: (a, c) => _SideCarPainter(a, c, inclinePitchWarn, inclinePitchDanger),
-      maxText: 'máx  subida ${_c.maxPitchUp.toStringAsFixed(0)}°   descida ${_c.maxPitchDown.toStringAsFixed(0)}°',
+      maxText: '${tr.max}  ${tr.uphill} ${_c.maxPitchUp.toStringAsFixed(0)}°   ${tr.downhill} ${_c.maxPitchDown.toStringAsFixed(0)}°',
     );
 
     final controls = Padding(
@@ -104,7 +102,7 @@ class _InclinePageState extends State<InclinePage> {
             child: FilledButton.icon(
               onPressed: inc == null ? null : _calibrate,
               icon: const Icon(Icons.straighten),
-              label: const OneLine('Zerar no plano'),
+              label: OneLine(tr.inclineZeroFlat),
             ),
           ),
           const SizedBox(width: 8),
@@ -112,7 +110,7 @@ class _InclinePageState extends State<InclinePage> {
             child: OutlinedButton.icon(
               onPressed: _c.resetMax,
               icon: const Icon(Icons.restart_alt),
-              label: const OneLine('Zerar máximos'),
+              label: OneLine(tr.inclineResetMax),
             ),
           ),
         ],
@@ -122,7 +120,7 @@ class _InclinePageState extends State<InclinePage> {
     final notice = _c.error ??
         (_c.calibrated
             ? null
-            : 'Sem calibração: supondo o celular em pé no suporte. Pare no plano e toque em "Zerar no plano".');
+            : tr.inclineNotCalibrated);
 
     return LayoutBuilder(
       builder: (context, box) {
