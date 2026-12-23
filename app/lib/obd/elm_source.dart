@@ -39,6 +39,11 @@ class ElmSource extends ObdSource {
   bool _staticDone = false;
   int _rssi = 0;
 
+  /// Falhas seguidas (erro de escrita ou adaptador mudo). Uma isolada é comum no rádio;
+  /// só [_maxFails] em sequência contam como conexão perdida.
+  int _fails = 0;
+  static const _maxFails = 5;
+
   final StringBuffer _rxBuf = StringBuffer();
   Completer<void>? _prompt;
   StreamSubscription<List<int>>? _sub;
@@ -79,6 +84,7 @@ class ElmSource extends ObdSource {
     _setState(ObdState.initializing);
     try {
       if (!await _initAdapter()) {
+        await link.disconnect(); // preso a nós, o adaptador sumiria da próxima busca
         _setState(ObdState.error);
         return false;
       }
@@ -87,6 +93,7 @@ class ElmSource extends ObdSource {
       return true;
     } catch (e) {
       _err = '${tr.initFailed}: $e';
+      await link.disconnect();
       _setState(ObdState.error);
       return false;
     }
@@ -96,7 +103,11 @@ class ElmSource extends ObdSource {
   Future<void> update(VehicleData d) async {
     if (_state != ObdState.connected && _state != ObdState.waitingEcu) return;
     if (!link.isConnected) {
-      _err = tr.connLost;
+      _lost();
+      return;
+    }
+    if (_fails >= _maxFails) {
+      _err = '${tr.connLost}: ${tr.adapterSilent}';
       _setState(ObdState.error);
       return;
     }
@@ -142,12 +153,21 @@ class ElmSource extends ObdSource {
       _fastIdx = (_fastIdx + 1) % 3;
       d.updatedAt = now;
     } on ElmLinkException catch (e) {
-      _err = e.message;
-      _setState(ObdState.error);
+      if (link.isConnected) {
+        _err = e.message; // falha isolada: segue lendo
+      } else {
+        _lost();
+      }
     } catch (e) {
       _err = '${tr.commError}: $e';
-      _setState(ObdState.error);
+      _fails++;
     }
+  }
+
+  void _lost() {
+    final why = link.dropReason;
+    _err = why.isEmpty ? tr.connLost : '${tr.connLost}: $why';
+    _setState(ObdState.error);
   }
 
   /// Demais PIDs, um por segundo, em rodízio de 13 posições.
@@ -258,10 +278,18 @@ class ElmSource extends ObdSource {
     _rxBuf.clear(); // descarta sobras da resposta anterior (linkFlush)
     final prompt = Completer<void>();
     _prompt = prompt;
-    await link.write('$c\r'.codeUnits);
+    try {
+      await link.write('$c\r'.codeUnits);
+    } on ElmLinkException {
+      _prompt = null;
+      _fails++;
+      rethrow;
+    }
     try {
       await prompt.future.timeout(Duration(milliseconds: timeoutMs));
+      _fails = 0;
     } on TimeoutException {
+      _fails++;
       // devolve o que chegou até aqui, como o firmware
     }
     _prompt = null;

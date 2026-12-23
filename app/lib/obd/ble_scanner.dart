@@ -30,6 +30,15 @@ class BleScanDevice {
   bool get looksLikeObd => hasFff0 || looksLikeObdName(name);
 }
 
+/// Padrão primeiro, depois os que parecem OBD, depois por sinal.
+List<BleScanDevice> sortDevices(List<BleScanDevice> list, String? savedId) {
+  int rank(BleScanDevice d) => d.id == savedId ? 0 : (d.looksLikeObd ? 1 : 2);
+  return [...list]..sort((a, b) {
+      final r = rank(a).compareTo(rank(b));
+      return r != 0 ? r : b.rssi.compareTo(a.rssi);
+    });
+}
+
 /// Permissões de Bluetooth em tempo de execução.
 class BlePermissions {
   BlePermissions._();
@@ -59,6 +68,15 @@ class BlePermissions {
     if (!Platform.isAndroid) return true;
     final info = await DeviceInfoPlugin().androidInfo;
     return info.version.sdkInt < 31 || await Permission.bluetoothConnect.isGranted;
+  }
+
+  /// Varrer pede uma permissão a mais do que conectar.
+  static Future<bool> canScan() async {
+    if (!Platform.isAndroid) return true;
+    final info = await DeviceInfoPlugin().androidInfo;
+    return info.version.sdkInt >= 31
+        ? await Permission.bluetoothScan.isGranted && await Permission.bluetoothConnect.isGranted
+        : await Permission.locationWhenInUse.isGranted;
   }
 }
 
@@ -107,6 +125,15 @@ class BleScanner {
       list.sort((a, b) => b.rssi.compareTo(a.rssi));
       return list;
     });
+  }
+
+  /// Varredura única, para a tela do carro: espera terminar e devolve o que achou.
+  static Future<List<BleScanDevice>> scanOnce({int seconds = 5}) async {
+    var found = <BleScanDevice>[];
+    final sub = scan(seconds: seconds).listen((l) => found = l, onError: (Object _) {});
+    await Future<void>.delayed(Duration(milliseconds: seconds * 1000 + 300));
+    await sub.cancel();
+    return found;
   }
 
   static Future<void> stop() => FlutterBluePlus.stopScan();

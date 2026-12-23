@@ -30,6 +30,7 @@ class Strings {
     required this.stWaitingEcu,
     required this.stConnected,
     required this.stError,
+    required this.stReconnecting,
     required this.disconnected,
     required this.loopOpen,
     required this.loopClosed,
@@ -66,6 +67,7 @@ class Strings {
     required this.protocol,
     required this.source,
     required this.signal,
+    required this.drops,
     required this.rereadCodes,
     required this.clearFaults,
     required this.clearHint,
@@ -127,6 +129,7 @@ class Strings {
     required this.connFailed,
     required this.initFailed,
     required this.connLost,
+    required this.adapterSilent,
     required this.commError,
     required this.dtcReadError,
     required this.noAtReply,
@@ -134,6 +137,8 @@ class Strings {
     required this.carNoAdapter,
     required this.carNoPermission,
     required this.carBluetoothOff,
+    required this.carNoDevices,
+    required this.carScanPermission,
     required this.carAdapter,
     required this.carMil,
     required this.carMilOn,
@@ -188,6 +193,7 @@ class Strings {
   final String stWaitingEcu;
   final String stConnected;
   final String stError;
+  final String stReconnecting;
   final String disconnected;
 
   // malha de combustível e norma OBD
@@ -230,6 +236,7 @@ class Strings {
   final String protocol;
   final String source;
   final String signal;
+  final String drops;
   final String rereadCodes;
   final String clearFaults;
   final String clearHint;
@@ -299,6 +306,7 @@ class Strings {
   final String connFailed;
   final String initFailed;
   final String connLost;
+  final String adapterSilent;
   final String commError;
   final String dtcReadError;
   final String noAtReply;
@@ -308,6 +316,8 @@ class Strings {
   final String carNoAdapter;
   final String carNoPermission;
   final String carBluetoothOff;
+  final String carNoDevices;
+  final String carScanPermission;
   final String carAdapter;
   final String carMil;
   final String carMilOn;
@@ -344,6 +354,7 @@ class Strings {
     stWaitingEcu: 'sem ECU (ignição?)',
     stConnected: 'conectado',
     stError: 'erro',
+    stReconnecting: 'reconectando',
     disconnected: 'desconectado',
     loopOpen: 'malha aberta',
     loopClosed: 'malha fechada',
@@ -380,6 +391,7 @@ class Strings {
     protocol: 'protocolo',
     source: 'fonte',
     signal: 'sinal',
+    drops: 'quedas',
     rereadCodes: 'Reler códigos',
     clearFaults: 'Apagar falhas',
     clearHint: 'Apagar envia o modo 04 à ECU: limpa os códigos e a luz de injeção, mas não a causa.',
@@ -441,13 +453,16 @@ class Strings {
     connFailed: 'conexão falhou',
     initFailed: 'falha na inicialização',
     connLost: 'conexão caiu',
+    adapterSilent: 'adaptador parou de responder',
     commError: 'erro de comunicação',
     dtcReadError: 'erro ao ler falhas',
     noAtReply: 'adaptador não respondeu aos comandos AT',
     noEcuReply: 'ECU não respondeu (ignição ligada?)',
-    carNoAdapter: 'Com o carro parado, abra o app no celular e escolha o adaptador',
+    carNoAdapter: 'Com o carro parado, toque em "Adaptador" para escolher',
     carNoPermission: 'Com o carro parado, abra o app no celular e permita o Bluetooth',
     carBluetoothOff: 'Ligue o Bluetooth do celular',
+    carScanPermission: 'Permita o Bluetooth para este app no celular',
+    carNoDevices: 'Nenhum adaptador por perto. Ligue a ignição e desconecte outros aparelhos dele.',
     carAdapter: 'Adaptador',
     carMil: 'Luz de injeção',
     carMilOn: 'acesa',
@@ -485,6 +500,7 @@ class Strings {
     stWaitingEcu: 'no ECU (ignition?)',
     stConnected: 'connected',
     stError: 'error',
+    stReconnecting: 'reconnecting',
     disconnected: 'disconnected',
     loopOpen: 'open loop',
     loopClosed: 'closed loop',
@@ -521,6 +537,7 @@ class Strings {
     protocol: 'protocol',
     source: 'source',
     signal: 'signal',
+    drops: 'drops',
     rereadCodes: 'Read again',
     clearFaults: 'Clear faults',
     clearHint: 'Clearing sends mode 04 to the ECU: it erases the codes and turns off the check engine light, but does not fix the cause.',
@@ -582,13 +599,16 @@ class Strings {
     connFailed: 'connection failed',
     initFailed: 'initialization failed',
     connLost: 'connection lost',
+    adapterSilent: 'adapter stopped responding',
     commError: 'communication error',
     dtcReadError: 'error reading faults',
     noAtReply: 'adapter did not answer the AT commands',
     noEcuReply: 'ECU did not answer (is the ignition on?)',
-    carNoAdapter: 'While parked, open the app on your phone and choose the adapter',
+    carNoAdapter: 'While parked, tap "Adapter" to choose one',
     carNoPermission: 'While parked, open the app on your phone and allow Bluetooth',
     carBluetoothOff: 'Turn on Bluetooth on your phone',
+    carScanPermission: 'Allow Bluetooth for this app on your phone',
+    carNoDevices: 'No adapters nearby. Turn on the ignition and disconnect other devices from it.',
     carAdapter: 'Adapter',
     carMil: 'Check engine light',
     carMilOn: 'on',
@@ -626,6 +646,7 @@ class Strings {
     stWaitingEcu: 'sin ECU (¿contacto?)',
     stConnected: 'conectado',
     stError: 'error',
+    stReconnecting: 'reconectando',
     disconnected: 'desconectado',
     loopOpen: 'lazo abierto',
     loopClosed: 'lazo cerrado',
@@ -662,6 +683,7 @@ class Strings {
     protocol: 'protocolo',
     source: 'fuente',
     signal: 'señal',
+    drops: 'caídas',
     rereadCodes: 'Releer códigos',
     clearFaults: 'Borrar fallas',
     clearHint: 'Borrar envía el modo 04 a la ECU: limpia los códigos y la luz de check engine, pero no la causa.',
@@ -723,13 +745,16 @@ class Strings {
     connFailed: 'falló la conexión',
     initFailed: 'falló la inicialización',
     connLost: 'se perdió la conexión',
+    adapterSilent: 'el adaptador dejó de responder',
     commError: 'error de comunicación',
     dtcReadError: 'error al leer las fallas',
     noAtReply: 'el adaptador no respondió a los comandos AT',
     noEcuReply: 'la ECU no respondió (¿contacto puesto?)',
-    carNoAdapter: 'Con el auto detenido, abre la app en el teléfono y elige el adaptador',
+    carNoAdapter: 'Con el auto detenido, toca "Adaptador" para elegir uno',
     carNoPermission: 'Con el auto detenido, abre la app en el teléfono y permite el Bluetooth',
     carBluetoothOff: 'Enciende el Bluetooth del teléfono',
+    carScanPermission: 'Permite el Bluetooth para esta app en el teléfono',
+    carNoDevices: 'No hay adaptadores cerca. Pon el contacto y desconecta otros equipos de él.',
     carAdapter: 'Adaptador',
     carMil: 'Luz de check engine',
     carMilOn: 'encendida',

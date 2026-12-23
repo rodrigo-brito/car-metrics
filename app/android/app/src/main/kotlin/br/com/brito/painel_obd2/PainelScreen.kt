@@ -14,6 +14,7 @@ import androidx.car.app.model.GridTemplate
 import androidx.car.app.model.ItemList
 import androidx.car.app.model.Pane
 import androidx.car.app.model.PaneTemplate
+import androidx.car.app.model.ParkedOnlyOnClickListener
 import androidx.car.app.model.Row
 import androidx.car.app.model.SectionedItemTemplate
 import androidx.car.app.model.Tab
@@ -233,6 +234,9 @@ class PainelScreen(carContext: CarContext) : Screen(carContext) {
         }
         pane.addAction(Action.Builder().setTitle(carContext.getString(R.string.car_reconnect))
             .setOnClickListener(CarLink::reconnect).build())
+        pane.addAction(Action.Builder().setTitle(carContext.getString(R.string.car_adapter))
+            .setOnClickListener(ParkedOnlyOnClickListener.create { screenManager.push(AdapterScreen(carContext)) })
+            .build())
         return PaneTemplate.Builder(pane.build()).build()
     }
 

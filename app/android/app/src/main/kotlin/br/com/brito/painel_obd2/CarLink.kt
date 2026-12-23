@@ -29,6 +29,9 @@ object CarLink {
     var state: Map<*, *>? = null
         private set
 
+    /** O motor está vivo: há uma tela aberta, no celular ou no carro. */
+    val running get() = engine != null
+
     fun interface CarListener {
         fun onState(state: Map<*, *>)
     }
@@ -95,5 +98,20 @@ object CarLink {
 
     fun reconnect() {
         channel?.invokeMethod("reconnect", null)
+    }
+
+    /** Procura adaptadores (alguns segundos). [done] recebe `devices` e `empty`, ou `error`. */
+    fun scan(done: (Map<*, *>) -> Unit) {
+        val ch = channel ?: return done(emptyMap<String, Any>())
+        ch.invokeMethod("scan", null, object : MethodChannel.Result {
+            override fun success(result: Any?) = done(result as? Map<*, *> ?: emptyMap<String, Any>())
+            override fun error(code: String, message: String?, details: Any?) = done(mapOf("error" to (message ?: code)))
+            override fun notImplemented() = done(emptyMap<String, Any>())
+        })
+    }
+
+    /** Conecta no escolhido, que vira o padrão se funcionar. */
+    fun choose(id: String, name: String) {
+        channel?.invokeMethod("choose", mapOf("id" to id, "name" to name))
     }
 }

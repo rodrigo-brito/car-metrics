@@ -155,7 +155,7 @@ class _ConnectPageState extends State<ConnectPage> {
     _scanSub = BleScanner.scan(seconds: 8).listen(
       (list) {
         if (!mounted) return;
-        setState(() => _devices = _sorted(list));
+        setState(() => _devices = sortDevices(list, _saved?.id));
         _maybeAutoConnect(list);
       },
       onError: (Object e) {
@@ -167,16 +167,6 @@ class _ConnectPageState extends State<ConnectPage> {
         }
       },
     );
-  }
-
-  /// Padrão primeiro, depois os que parecem OBD, depois por sinal.
-  List<BleScanDevice> _sorted(List<BleScanDevice> list) {
-    final savedId = _saved?.id;
-    int rank(BleScanDevice d) => d.id == savedId ? 0 : (d.looksLikeObd ? 1 : 2);
-    return [...list]..sort((a, b) {
-        final r = rank(a).compareTo(rank(b));
-        return r != 0 ? r : b.rssi.compareTo(a.rssi);
-      });
   }
 
   void _maybeAutoConnect(List<BleScanDevice> list) {
@@ -196,7 +186,7 @@ class _ConnectPageState extends State<ConnectPage> {
     await BleScanner.stop();
     final label = dev.name.isEmpty ? (dev.id == _saved?.id ? _saved!.label : dev.id) : dev.name;
     await _start(
-      ElmSource(BleLink(dev.device, label: label)),
+      () => ElmSource(BleLink(dev.device, label: label)),
       label: label,
       saveAs: SavedDevice(id: dev.id, name: dev.name.isEmpty ? (_saved?.id == dev.id ? _saved!.name : '') : dev.name),
     );
@@ -210,7 +200,7 @@ class _ConnectPageState extends State<ConnectPage> {
     if (!await _ensureBle()) return;
     await BleScanner.stop();
     await _start(
-      ElmSource(BleLink(BleScanner.deviceFromId(saved.id), label: saved.label)),
+      () => ElmSource(BleLink(BleScanner.deviceFromId(saved.id), label: saved.label)),
       label: saved.label,
       saveAs: saved,
     );
@@ -221,14 +211,14 @@ class _ConnectPageState extends State<ConnectPage> {
     if (!mounted) return;
     setState(() {
       _saved = null;
-      _devices = _sorted(_devices);
+      _devices = sortDevices(_devices, null);
     });
   }
 
   Future<void> _startMock() async {
     _autoConnect = false;
     await BleScanner.stop().catchError((_) {});
-    await _start(MockSource(), label: tr.simulation);
+    await _start(MockSource.new, label: tr.simulation);
   }
 
   Future<void> _cancel() async {
@@ -236,7 +226,7 @@ class _ConnectPageState extends State<ConnectPage> {
     await widget.controller.stop();
   }
 
-  Future<void> _start(ObdSource src, {required String label, SavedDevice? saveAs}) async {
+  Future<void> _start(ObdSource Function() make, {required String label, SavedDevice? saveAs}) async {
     if (widget.controller.starting || widget.controller.running) return; // o carro já conectou
     setState(() {
       _connecting = true;
@@ -244,7 +234,8 @@ class _ConnectPageState extends State<ConnectPage> {
       _cancelled = false;
       _msg = null;
     });
-    final ok = await widget.controller.start(src);
+    final src = make();
+    final ok = await widget.controller.start(src, remake: make);
     if (!mounted) return;
     setState(() => _connecting = false);
     if (_cancelled) {

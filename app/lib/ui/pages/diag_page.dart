@@ -55,6 +55,13 @@ class DiagPage extends StatelessWidget {
                       ? Palette.warn
                       : Palette.bad,
         ),
+        if (controller.drops > 0)
+          InfoLine(
+            tr.drops,
+            '${controller.drops}${controller.lastDrop.isEmpty ? '' : '   ${controller.lastDrop}'}',
+            color: Palette.warn,
+            wrap: true,
+          ),
         InfoLine(tr.stError, err.isEmpty ? '-' : err, color: err.isEmpty ? Palette.txt : Palette.bad, wrap: true),
       ],
       tail: [

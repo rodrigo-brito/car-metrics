@@ -5,4 +5,6 @@
     <string name="car_engine">Engine</string>
     <string name="car_status">Status</string>
     <string name="car_reconnect">Reconnect</string>
+    <string name="car_adapter">Adapter</string>
+    <string name="car_choose_adapter">Choose adapter</string>
 </resources>

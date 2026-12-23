@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../l10n/strings.dart';
 import '../../app/vehicle_controller.dart';
+import '../keep_awake.dart';
 import '../theme.dart';
 import '../widgets/alert_overlay.dart';
 import '../widgets/screen_scale.dart';
@@ -39,7 +40,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    KeepAwake.set(true);
+  }
+
+  @override
   void dispose() {
+    KeepAwake.set(false);
     if (_immersive == true) SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     _pc.dispose();
     super.dispose();

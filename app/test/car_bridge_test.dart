@@ -2,12 +2,15 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:painel_tr4/app/device_prefs.dart';
 import 'package:painel_tr4/app/vehicle_controller.dart';
 import 'package:painel_tr4/car/car_bridge.dart';
 import 'package:painel_tr4/car/car_snapshot.dart';
 import 'package:painel_tr4/data/vehicle_data.dart';
 import 'package:painel_tr4/main.dart';
+import 'package:painel_tr4/obd/ble_scanner.dart';
 import 'package:painel_tr4/obd/mock_source.dart';
 import 'package:painel_tr4/obd/obd_source.dart';
 import 'package:painel_tr4/ui/pages/dashboard_screen.dart';
@@ -38,7 +41,10 @@ class FakeSource extends ObdSource {
   }
 
   @override
-  Future<void> update(VehicleData d) async => d.speedKmh = 60;
+  Future<void> update(VehicleData d) async {
+    if (_s == ObdState.connected) d.speedKmh = 60;
+  }
+
   @override
   Future<void> dispose() async => disposed = true;
 }
@@ -164,6 +170,111 @@ void main() {
     await t.pump(const Duration(seconds: 20));
     expect(made.length, 3);
     b.dispose();
+    c.dispose();
+  });
+
+  testWidgets('queda reconecta sozinha, conta e guarda o motivo, sem mexer nas falhas lidas', (t) async {
+    final c = VehicleController();
+    final made = <FakeSource>[];
+    FakeSource make() {
+      made.add(FakeSource(ok: made.length != 1)); // a primeira volta falha, a segunda funciona
+      return made.last;
+    }
+
+    await c.start(make(), remake: make);
+    c.data.dtcs = ['P0171'];
+    c.data.dtcsRead = true;
+    c.trip.distanceKm = 5;
+    made.first.drop();
+    await t.pump(const Duration(milliseconds: 100));
+    expect(c.reconnecting, true);
+    expect(c.drops, 1);
+    expect(c.data.speedKmh, null);
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(milliseconds: 100));
+    expect(made.length, 2);
+    expect(made.first.disposed, true);
+    expect(c.reconnecting, true);
+    await t.pump(const Duration(seconds: 3));
+    await t.pump(const Duration(milliseconds: 100));
+    expect(made.length, 3);
+    expect(c.reconnecting, false);
+    expect(c.state, ObdState.connected);
+    expect(c.drops, 1);
+    expect(c.data.dtcs, ['P0171']);
+    expect(c.trip.distanceKm, greaterThanOrEqualTo(5));
+    // desconectar de propósito durante a espera cancela a volta
+    made.last.drop();
+    await t.pump(const Duration(milliseconds: 100));
+    await c.stop();
+    await t.pump(const Duration(seconds: 30));
+    expect(made.length, 3);
+    c.dispose();
+  });
+
+  Future<Map<Object?, Object?>> ask(WidgetTester t, String method, [Object? args]) async {
+    Object? r;
+    unawaited(t.binding.defaultBinaryMessenger.handlePlatformMessage(
+        CarBridge.channel.name,
+        CarBridge.channel.codec.encodeMethodCall(MethodCall(method, args)),
+        (d) => r = CarBridge.channel.codec.decodeEnvelope(d!)));
+    await t.pump();
+    await t.pump();
+    return r! as Map;
+  }
+
+  BleScanDevice dev(String id, String name, int rssi) =>
+      BleScanDevice(device: BluetoothDevice.fromId(id), name: name, rssi: rssi, hasFff0: false);
+
+  testWidgets('seletor do carro: padrão no topo, OBD antes do resto, e avisos', (t) async {
+    fakeKotlin(t);
+    final c = VehicleController();
+    var canScan = true;
+    var bt = CarIssue.none;
+    final b = CarBridge(c,
+        checkBluetooth: () async => bt,
+        canScan: () async => canScan,
+        scan: () async => [dev('01', 'Fone', -40), dev('02', 'KONNWEI', -70)],
+        sourceFor: (_) => FakeSource());
+    await b.attach();
+    final r = await ask(t, 'scan');
+    expect([for (final d in r['devices']! as List) (d as Map)['id']], ['AA:BB', '02', '01']);
+    canScan = false; // sem permissão de busca ainda dá para voltar ao padrão
+    expect((await ask(t, 'scan'))['devices'], hasLength(1));
+    SharedPreferences.setMockInitialValues({});
+    expect((await ask(t, 'scan'))['error'], isNotEmpty);
+    bt = CarIssue.bluetoothOff;
+    expect((await ask(t, 'scan'))['error'], CarIssue.bluetoothOff.message);
+    b.dispose();
+    c.dispose();
+  });
+
+  testWidgets('escolher no carro passa na frente da tentativa antiga e só salva se conectar', (t) async {
+    fakeKotlin(t, carOn: true);
+    final c = VehicleController();
+    final gate = Completer<void>();
+    final asked = <String>[];
+    var ok = false;
+    final b = CarBridge(c, checkBluetooth: () async => CarIssue.none, sourceFor: (d) {
+      asked.add(d.id);
+      return d.id == 'AA:BB' ? FakeSource(gate: gate) : FakeSource(ok: ok);
+    });
+    await b.attach();
+    await t.pump(const Duration(milliseconds: 100));
+    expect(asked, ['AA:BB']);
+    await fromCar(t, 'choose', {'id': 'NOVO', 'name': 'KONNWEI'});
+    gate.complete(); // a tentativa antiga foi cancelada
+    await t.pump(const Duration(milliseconds: 100));
+    expect(asked, ['AA:BB', 'NOVO']);
+    expect((await DevicePrefs.load())!.id, 'AA:BB'); // falhou: o padrão não muda
+    ok = true;
+    await t.pump(const Duration(seconds: 10));
+    await t.pump();
+    expect(asked.last, 'NOVO');
+    expect(c.running, true);
+    expect((await DevicePrefs.load())!.id, 'NOVO');
+    b.dispose();
+    await c.stop();
     c.dispose();
   });
 

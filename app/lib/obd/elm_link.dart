@@ -14,6 +14,9 @@ abstract class ElmLink {
   String get name;
   bool get isConnected;
 
+  /// Motivo da última queda, se o transporte souber (vai para o diagnóstico).
+  String get dropReason => '';
+
   /// Bytes recebidos do adaptador (notificações de FFF1).
   Stream<List<int>> get incoming;
 
