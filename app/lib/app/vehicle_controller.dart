@@ -62,13 +62,43 @@ class VehicleController extends ChangeNotifier {
   /// Conexão em andamento, pedida pelo celular ou pela tela do carro.
   bool _starting = false;
   bool get starting => _starting;
+
+  /// Cria a fonte de novo depois de uma queda; null = não reconecta (simulação).
+  ObdSource Function()? _remake;
+  Timer? _reconnectTimer;
+  int _tries = 0;
+
+  /// Espera antes de cada nova tentativa; a última se repete.
+  static const reconnectDelays = [Duration(seconds: 1), Duration(seconds: 3), Duration(seconds: 5), Duration(seconds: 10)];
+
+  /// Caiu durante o uso e está tentando voltar.
+  bool _reconnecting = false;
+  bool get reconnecting => _reconnecting;
+
+  /// Quedas desde que a pessoa conectou, e o motivo da última.
+  int _drops = 0;
+  int get drops => _drops;
+  String _lastDrop = '';
+  String get lastDrop => _lastDrop;
+
   int get tripElapsedMs => trip.startMs == 0 ? 0 : _clock() - trip.startMs;
 
   /// Conecta na fonte e, se deu certo, começa o laço de leitura. [runLoop] false deixa
   /// o avanço por conta de quem chama [tick] (testes). [keepTrip] mantém os acumulados da
-  /// viagem, para reconectar no meio do caminho.
-  Future<bool> start(ObdSource src, {bool runLoop = true, bool keepTrip = false}) async {
+  /// viagem, para reconectar no meio do caminho. Com [remake], uma queda depois de conectado
+  /// é refeita sozinha.
+  Future<bool> start(
+    ObdSource src, {
+    bool runLoop = true,
+    bool keepTrip = false,
+    ObdSource Function()? remake,
+  }) async {
     await stop();
+    _remake = remake;
+    if (!keepTrip) {
+      _drops = 0;
+      _lastDrop = '';
+    }
     _source = src;
     _starting = true;
     src.onStateChanged = notifyListeners;
@@ -110,6 +140,8 @@ class VehicleController extends ChangeNotifier {
     _busy = true;
     try {
       await src.update(data);
+      if (_source != src) return; // parou ou trocou de fonte durante a leitura
+      if (src.state == ObdState.error) _scheduleReconnect(src);
       final now = _clock();
       deriveAndIntegrate(data, trip, now - _lastIntegrate);
       _lastIntegrate = now;
@@ -129,6 +161,45 @@ class VehicleController extends ChangeNotifier {
       }
     } finally {
       _busy = false;
+    }
+  }
+
+  void _scheduleReconnect(ObdSource src) {
+    if (_remake == null || _starting || _reconnectTimer != null) return;
+    if (!_reconnecting) {
+      _reconnecting = true;
+      _tries = 0;
+      _drops++;
+      _lastDrop = src.lastError;
+      data.clearReadings();
+    }
+    final i = _tries < reconnectDelays.length ? _tries : reconnectDelays.length - 1;
+    _tries++;
+    _reconnectTimer = Timer(reconnectDelays[i], () {
+      _reconnectTimer = null;
+      unawaited(_reconnect(src));
+    });
+  }
+
+  /// Refaz a conexão sem mexer na viagem nem na página. Se falhar, o próximo [tick] agenda outra.
+  Future<void> _reconnect(ObdSource old) async {
+    final make = _remake;
+    if (make == null || _source != old) return;
+    _starting = true;
+    old.onStateChanged = null;
+    await old.dispose();
+    if (_source != old) return;
+    final src = make();
+    _source = src;
+    src.onStateChanged = notifyListeners;
+    try {
+      if (await src.begin() && _source == src) _reconnecting = false;
+    } finally {
+      if (_source == src) {
+        _starting = false;
+        _lastIntegrate = _clock(); // o intervalo sem leitura não entra na viagem
+        notifyListeners();
+      }
     }
   }
 
@@ -219,6 +290,10 @@ class VehicleController extends ChangeNotifier {
     _alertTimer?.cancel();
     _alertTimer = null;
     _alert = null;
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
+    _remake = null;
+    _reconnecting = false;
     final src = _source;
     _source = null;
     _starting = false;
@@ -233,6 +308,7 @@ class VehicleController extends ChangeNotifier {
   void dispose() {
     _timer?.cancel();
     _alertTimer?.cancel();
+    _reconnectTimer?.cancel();
     final src = _source;
     _source = null;
     if (src != null) {

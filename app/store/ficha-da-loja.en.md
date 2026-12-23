@@ -60,5 +60,8 @@ Units are metric (km/h, km/L, °C). Available data varies by car. Do not handle 
 ## Notas da versão (500)
 
 ```
-The app is now available in English and Spanish.
+• More stable connection: it reconnects on its own if the signal drops
+• The screen stays on while the dashboard is open
+• Choose the adapter from the Android Auto screen
+• Now in English and Spanish
 ```

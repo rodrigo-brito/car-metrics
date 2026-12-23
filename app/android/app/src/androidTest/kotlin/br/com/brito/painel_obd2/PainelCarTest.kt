@@ -4,6 +4,7 @@ import android.content.Intent
 import android.content.res.Configuration
 import androidx.car.app.HandshakeInfo
 import androidx.car.app.model.GridSection
+import androidx.car.app.model.ListTemplate
 import androidx.car.app.model.PaneTemplate
 import androidx.car.app.model.SectionedItemTemplate
 import androidx.car.app.model.TabTemplate
@@ -97,6 +98,18 @@ class PainelCarTest {
         val pane = (screen(6, 800, 400).content() as PaneTemplate).pane
         assertNotNull(pane.image)
         assertEquals(4, pane.rows.size)
+    }
+
+    @Test
+    fun seletorDeAdaptadorPassaNaValidacao() = inst.runOnMainSync {
+        val status = screen(8, 770, 700).apply {
+            tabs().tabCallbackDelegate.sendTabSelected("status", object : androidx.car.app.OnDoneCallback {})
+        }
+        assertEquals(3, status.tabs().tabs.size)
+        // sem motor Flutter a busca termina na hora, vazia
+        val ctx = TestCarContext.createCarContext(inst.targetContext)
+        val list = AdapterScreen(ctx).onGetTemplate() as ListTemplate
+        assertEquals(0, list.singleList!!.items.size)
     }
 
     @Test

@@ -107,6 +107,7 @@ String _adapterText(VehicleController c, CarIssue issue) {
   if (issue != CarIssue.none) return issue.message;
   final src = c.source;
   if (src == null) return tr.disconnected;
+  if (c.reconnecting) return c.lastDrop.isEmpty ? tr.stReconnecting : '${tr.stReconnecting} (${c.lastDrop})';
   final name = obdStateName(c.state);
   return c.state == ObdState.error && src.lastError.isNotEmpty ? '$name: ${src.lastError}' : name;
 }

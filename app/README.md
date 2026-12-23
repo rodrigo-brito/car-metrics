@@ -44,7 +44,7 @@ Deslize para trocar de página ou toque nas abas embaixo. Dark mode sempre.
 
 Na tela do carro o app tem três abas, só de leitura: **Dirigir** (velocímetro com arco de rpm,
 consumo, média, motor, bateria e carga), **Motor** (carga, borboleta, admissão, MAP e trims) e
-**Status** (adaptador, luz de injeção, códigos de falha, viagem e `Reconectar`). Dirigir e Motor
+**Status** (adaptador, luz de injeção, códigos de falha, viagem, `Reconectar` e `Adaptador`). Dirigir e Motor
 são mostradores grandes (Car API 8), em quantidade que preenche a tela sem rolar: seis em 720p,
 oito em 1080p, três ou quatro com o resto em texto nas telas baixas (800×480). Carros mais antigos
 recebem uma versão mais simples.
@@ -54,7 +54,9 @@ as mesmas do celular. Para ver a tela no Desktop Head Unit sem adaptador nem toq
 use `--dart-define=SIMULAR=true`.
 
 - Conecta sozinho no adaptador padrão, sem abrir o app no celular, e tenta de novo a cada 10 s
-  se falhar. O primeiro pareamento e a permissão de Bluetooth são feitos antes, no celular.
+  se falhar. A permissão de Bluetooth é dada antes, no celular.
+- `Adaptador` (só com o carro parado) procura e lista os que estão por perto. O escolhido vira o
+  padrão se a conexão funcionar. A busca roda uma vez por abertura, para não gastar a cota de telas.
 - Celular e carro dividem a mesma conexão e a mesma viagem (`CarLink.kt` guarda o motor Flutter).
 - Apagar falhas fica só no celular.
 - `lib/car/car_snapshot.dart` monta o que aparece, `lib/car/car_bridge.dart` conecta e envia,
@@ -188,7 +190,7 @@ Se negar, a tela inicial explica o que falta; conceda em Configurações → App
 | varredura não mostra o adaptador | adaptador sem energia (ignição desligada), ou outro cliente (ESP32, outro app) já conectado nele |
 | "sem ECU (ignição?)" | adaptador respondeu mas a ECU está dormindo; ligue a ignição, o app tenta a cada 5 s |
 | algum valor fica `--` | a ECU não expõe aquele PID (a TR4 não tem MAF nem nível de tanque) |
-| "conexão caiu" | BLE perdido; volte à tela inicial e conecte de novo |
+| "reconectando" | BLE perdido; o app tenta de novo sozinho (1, 3, 5 e depois a cada 10 s). Diagnóstico mostra quantas quedas e o motivo |
 | sinal abaixo de -85 dBm | celular longe do conector; aproxime |
 
 ## Publicar na Google Play
@@ -199,8 +201,7 @@ Chave de upload, bundle e textos da loja: ver [PLAY_STORE.md](PLAY_STORE.md).
 
 - Não testado no carro ainda: o protocolo é o mesmo do firmware validado, mas a camada
   BLE do Android (`flutter_blue_plus`) precisa ser conferida com o KONNWEI real.
-- Reconexão automática quando o BLE cai durante a viagem (hoje vai para "erro").
 - Persistir os acumulados da viagem entre aberturas do app.
-- Manter a tela acesa e o app em primeiro plano durante a viagem (hoje o Android pode
-  suspender; ver `wakelock_plus` e serviço em primeiro plano).
+- Seguir lendo com o app em segundo plano no celular (hoje a tela fica acesa com o painel aberto,
+  mas ao trocar de app o Android pode suspender; exigiria um serviço em primeiro plano).
 - Ajustar `engineVe` comparando a média com o consumo real abastecido.

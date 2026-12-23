@@ -13,12 +13,17 @@ class FakeLink implements ElmLink {
   final List<String> sent = [];
   bool connected = false;
   bool failConnect = false;
+
+  /// Quantas escritas seguintes falham com o link ainda de pé.
+  int failWrites = 0;
   final StreamController<List<int>> _ctrl = StreamController<List<int>>.broadcast(sync: true);
 
   @override
   String get name => 'fake';
   @override
   bool get isConnected => connected;
+  @override
+  String dropReason = '';
   @override
   Stream<List<int>> get incoming => _ctrl.stream;
 
@@ -31,6 +36,10 @@ class FakeLink implements ElmLink {
   @override
   Future<void> write(List<int> bytes) async {
     if (!connected) throw ElmLinkException('BLE desconectado');
+    if (failWrites > 0) {
+      failWrites--;
+      throw ElmLinkException('escrita falhou');
+    }
     final c = String.fromCharCodes(bytes).trim();
     sent.add(c);
     final r = responses[c] ?? (c.startsWith('AT') ? defaultAt : defaultPid);

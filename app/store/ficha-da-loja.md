@@ -61,7 +61,10 @@ Os dados disponíveis variam conforme o carro. Não mexa no celular enquanto dir
 ## Notas da versão (500)
 
 ```
-Primeira versão: painel de direção, motor, diagnóstico de falhas e inclinômetro.
+• Conexão mais estável: reconecta sozinho se o sinal cair
+• A tela fica acesa enquanto o painel está aberto
+• Escolha o adaptador na tela do Android Auto
+• Agora também em espanhol e inglês
 ```
 
 ## Categorização

@@ -28,9 +28,17 @@ class StatusBar extends StatelessWidget {
             : st == ObdState.error
                 ? Palette.bad
                 : Palette.warn;
-    final transient = st == ObdState.connecting || st == ObdState.initializing || st == ObdState.waitingEcu;
+    if (controller.reconnecting) dot = Palette.warn;
+    final transient = controller.reconnecting ||
+        st == ObdState.connecting ||
+        st == ObdState.initializing ||
+        st == ObdState.waitingEcu;
     if (transient && blink) dot = Palette.panel;
-    final stateText = st == ObdState.connected && src != null ? src.name : obdStateName(st);
+    final stateText = controller.reconnecting
+        ? tr.stReconnecting
+        : st == ObdState.connected && src != null
+            ? src.name
+            : obdStateName(st);
 
     return Container(
       height: 44,

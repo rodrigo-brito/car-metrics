@@ -162,6 +162,44 @@ void main() {
       expect(src.lastError, 'conexão caiu');
     });
 
+    test('uma falha isolada não derruba; adaptador mudo derruba', () async {
+      final link = FakeLink(tr4Responses);
+      var now = 0;
+      final src = ElmSource(link, clock: () => now);
+      await src.begin();
+      final d = VehicleData();
+      link.failWrites = 1;
+      await src.update(d);
+      expect(src.state, ObdState.connected);
+      for (var i = 0; i < 6; i++) {
+        now += 200;
+        await src.update(d);
+      }
+      expect(src.state, ObdState.connected);
+      expect(d.rpm, isNotNull);
+      link.failWrites = 99;
+      for (var i = 0; i < 12; i++) {
+        now += 200;
+        await src.update(d);
+      }
+      expect(src.state, ObdState.error);
+    });
+
+    test('a queda leva o motivo do Bluetooth, e adaptador mudo é solto', () async {
+      final link = FakeLink(tr4Responses);
+      final src = ElmSource(link, clock: () => 0);
+      await src.begin();
+      link
+        ..connected = false
+        ..dropReason = 'LINK_SUPERVISION_TIMEOUT 8';
+      await src.update(VehicleData());
+      expect(src.lastError, contains('LINK_SUPERVISION_TIMEOUT 8'));
+
+      final mute = FakeLink(const {}, defaultAt: '?');
+      expect(await ElmSource(mute, clock: () => 0).begin(), false);
+      expect(mute.connected, false);
+    });
+
     test('comandos são serializados: um por vez, na ordem', () async {
       final link = FakeLink(tr4Responses);
       final src = ElmSource(link);

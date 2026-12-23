@@ -27,23 +27,47 @@ class BleLink implements ElmLink {
   StreamSubscription<BluetoothConnectionState>? _connSub;
   bool _connected = false;
 
+  /// [disconnect] já foi chamado: interrompe as novas tentativas.
+  bool _closed = false;
+  String _dropReason = '';
+
+  /// No Android a primeira tentativa às vezes falha na hora (erro GATT 133) e a seguinte funciona.
+  static const _connectTries = 3;
+
   @override
   String get name => label ?? (device.platformName.isNotEmpty ? device.platformName : device.remoteId.str);
   @override
   bool get isConnected => _connected;
   @override
+  String get dropReason => _dropReason;
+  @override
   Stream<List<int>> get incoming => _incoming.stream;
 
   @override
   Future<void> connect() async {
-    try {
-      await device.connect(timeout: const Duration(seconds: 10));
-    } catch (e) {
-      throw ElmLinkException('${tr.bleConnFailed}: $e');
+    final since = Stopwatch()..start();
+    for (var i = 1;; i++) {
+      try {
+        await device.connect(timeout: const Duration(seconds: 10));
+        break;
+      } catch (e) {
+        // só insiste em falha imediata: se esgotou o tempo, o adaptador não está por perto
+        if (_closed || i >= _connectTries || since.elapsed.inSeconds >= 10) {
+          throw ElmLinkException('${tr.bleConnFailed}: $e');
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+      }
+    }
+    if (_closed) {
+      await _safeDisconnect();
+      throw ElmLinkException(tr.bleDisconnected);
     }
     _connected = true;
     _connSub = device.connectionState.listen((s) {
-      if (s == BluetoothConnectionState.disconnected) _connected = false;
+      if (s != BluetoothConnectionState.disconnected || !_connected) return;
+      _connected = false;
+      final r = device.disconnectReason;
+      if (r != null) _dropReason = '${r.description ?? ''} ${r.code ?? ''}'.trim();
     });
 
     List<BluetoothService> services = const [];
@@ -116,6 +140,7 @@ class BleLink implements ElmLink {
 
   @override
   Future<void> disconnect() async {
+    _closed = true;
     await _notifySub?.cancel();
     _notifySub = null;
     await _connSub?.cancel();

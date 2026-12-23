@@ -60,5 +60,8 @@ Los datos disponibles varían según el auto. No uses el teléfono mientras cond
 ## Notas da versão (500)
 
 ```
-La app ahora está disponible en español e inglés.
+• Conexión más estable: se reconecta sola si se cae la señal
+• La pantalla queda encendida mientras el panel está abierto
+• Elige el adaptador en la pantalla de Android Auto
+• Ahora en español e inglés
 ```

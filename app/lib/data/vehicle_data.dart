@@ -37,6 +37,14 @@ class VehicleData {
 
   int updatedAt = 0; // ms da última leitura
 
+  /// Depois de uma queda: as leituras vencem, mas o que não muda com a reconexão (falhas,
+  /// luz de injeção, VIN) continua valendo.
+  void clearReadings() {
+    rpm = speedKmh = coolantC = intakeC = mafGs = loadPct = throttlePct = null;
+    fuelPct = batteryV = mapKpa = timingDeg = stftPct = ltftPct = o2s1V = o2s2V = null;
+    fuelLph = kmPerL = null;
+  }
+
   void reset() {
     rpm = speedKmh = coolantC = intakeC = mafGs = loadPct = throttlePct = null;
     fuelPct = batteryV = mapKpa = timingDeg = stftPct = ltftPct = o2s1V = o2s2V = null;
