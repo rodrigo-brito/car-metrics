@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../l10n/strings.dart';
 import '../config.dart';
 import 'incline_math.dart';
 
@@ -78,7 +79,7 @@ class InclineController extends ChangeNotifier {
     final src = _sourceOverride ??
         accelerometerEventStream(samplingPeriod: SensorInterval.gameInterval).map((e) => Vec3(e.x, e.y, e.z));
     _sub = src.listen(_onSample, onError: (Object e) {
-      error = 'acelerômetro indisponível: $e';
+      error = '${tr.accelUnavailable}: $e';
       notifyListeners();
     });
   }

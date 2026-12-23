@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/vehicle_controller.dart';
 import '../../data/vehicle_data.dart';
+import '../../l10n/strings.dart';
 import '../format.dart';
 import '../levels.dart';
 import '../theme.dart';
@@ -27,27 +28,27 @@ class DrivePage extends StatelessWidget {
     final kml = d.kmPerL;
     final consumo = moving
         ? ValueTile(
-            label: 'consumo',
+            label: tr.consumption,
             value: fmt(kml, (kml ?? 0) >= 10 ? 0 : 1),
-            unit: 'km/l',
+            unit: tr.kmPerL,
             accent: kmPerLLevel(kml).color,
           )
         : ValueTile(
-            label: 'consumo',
+            label: tr.consumption,
             value: fmt(d.fuelLph, 1),
-            unit: 'l/h',
+            unit: tr.lPerH,
             accent: fuelLphLevel(d.fuelLph).color,
           );
     final avg = t.avgKmPerL;
     final media = ValueTile(
-      label: 'média',
+      label: tr.average,
       value: fmt(avg, (avg ?? 0) >= 10 ? 0 : 1),
-      unit: 'km/l',
+      unit: tr.kmPerL,
       accent: avgKmPerLLevel(avg).color,
     );
     final tc = d.coolantC;
     final motor = ValueTile(
-      label: 'motor',
+      label: tr.engine,
       value: fmt(tc, 0),
       unit: '°C',
       accent: coolantLevel(tc).color,
@@ -55,7 +56,7 @@ class DrivePage extends StatelessWidget {
     );
     final v = d.batteryV;
     final bateria = ValueTile(
-      label: 'bateria',
+      label: tr.battery,
       value: fmt(v, 1),
       unit: 'V',
       accent: batteryLevel(v).color,
@@ -155,10 +156,10 @@ class _TripFooter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final items = <(String, String)>[
-      ('dist', '${fmt(trip.distanceKm, 1)} km'),
-      ('comb.', '${fmt(trip.fuelL, 2)} L'),
-      ('l/h', fmt(fuelLph, 1)),
-      ('máx', '${fmt(trip.maxSpeed, 0)} km/h'),
+      (tr.tripDist, '${fmt(trip.distanceKm, 1)} km'),
+      (tr.tripFuel, '${fmt(trip.fuelL, 2)} L'),
+      (tr.lPerH, fmt(fuelLph, 1)),
+      (tr.max, '${fmt(trip.maxSpeed, 0)} km/h'),
     ];
     return Row(
       children: [

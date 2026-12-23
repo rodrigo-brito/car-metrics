@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:painel_tr4/app/vehicle_controller.dart';
+import 'package:painel_tr4/l10n/strings.dart';
 import 'package:painel_tr4/ui/pages/dashboard_screen.dart';
 
 /// Janelas que o painel precisa aguentar sem estourar e sem rolagem: celular nas duas
@@ -50,10 +51,15 @@ VehicleController _filled() {
 }
 
 void main() {
-  for (final scale in [1.0, 1.3, 2.0]) {
+  tearDown(() => debugStrings = Strings.pt);
+  for (final (lang, scale) in [
+    for (final l in Strings.all)
+      for (final s in [1.0, 1.3, 2.0]) (l, s)
+  ]) {
     for (final w in _windows) {
-      testWidgets('painel ${w.width.toInt()}x${w.height.toInt()} fonte ${scale}x: sem estouro nem rolagem',
+      testWidgets('painel ${lang.code} ${w.width.toInt()}x${w.height.toInt()} fonte ${scale}x: sem estouro nem rolagem',
           (tester) async {
+        debugStrings = lang;
         tester.view.physicalSize = w * 2;
         tester.view.devicePixelRatio = 2;
         tester.platformDispatcher.textScaleFactorTestValue = scale;

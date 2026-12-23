@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/vehicle_controller.dart';
 import '../../data/vehicle_data.dart';
+import '../../l10n/strings.dart';
 import '../format.dart';
 import '../theme.dart';
 
@@ -75,9 +76,9 @@ class StatusBar extends StatelessWidget {
                         color: blink ? Palette.warn : Palette.bad,
                         borderRadius: BorderRadius.circular(4),
                       ),
-                      child: const Text(
-                        'INJEÇÃO',
-                        style: TextStyle(color: Colors.black, fontSize: 11, fontWeight: FontWeight.w700),
+                      child: Text(
+                        tr.milBadge,
+                        style: const TextStyle(color: Colors.black, fontSize: 11, fontWeight: FontWeight.w700),
                       ),
                     ),
                   Text(
@@ -91,7 +92,7 @@ class StatusBar extends StatelessWidget {
           if (onDisconnect != null)
             IconButton(
               onPressed: onDisconnect,
-              tooltip: 'Desconectar',
+              tooltip: tr.disconnect,
               padding: EdgeInsets.zero,
               visualDensity: VisualDensity.compact,
               constraints: const BoxConstraints.tightFor(width: 36, height: 36),

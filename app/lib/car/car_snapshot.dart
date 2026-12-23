@@ -1,3 +1,4 @@
+import '../l10n/strings.dart';
 import '../app/vehicle_controller.dart';
 import '../data/vehicle_data.dart';
 import '../ui/format.dart';
@@ -5,13 +6,17 @@ import '../ui/levels.dart';
 
 /// O que falta para a tela do carro ter dados. O texto aparece na aba Status.
 enum CarIssue {
-  none(''),
-  noAdapter('Com o carro parado, abra o app no celular e escolha o adaptador'),
-  noPermission('Com o carro parado, abra o app no celular e permita o Bluetooth'),
-  bluetoothOff('Ligue o Bluetooth do celular');
+  none,
+  noAdapter,
+  noPermission,
+  bluetoothOff;
 
-  const CarIssue(this.message);
-  final String message;
+  String get message => switch (this) {
+        none => '',
+        noAdapter => tr.carNoAdapter,
+        noPermission => tr.carNoPermission,
+        bluetoothOff => tr.carBluetoothOff,
+      };
 }
 
 /// Monta o que a tela do Android Auto mostra, já formatado: o Kotlin só desenha.
@@ -55,7 +60,7 @@ Map<String, Object?> carSnapshot(VehicleController c, {CarIssue issue = CarIssue
   final stft = now(d.stftPct);
   final ltft = now(d.ltftPct);
   final loadItem =
-      item('Carga', fmt(load, 0), '%', load == null ? Level.muted : Level.accent, pct: part(load, 0, 100));
+      item(tr.carLoad, fmt(load, 0), '%', load == null ? Level.muted : Level.accent, pct: part(load, 0, 100));
   final alert = c.alert;
   return {
     'needsSetup': issue == CarIssue.noAdapter || issue == CarIssue.noPermission,
@@ -70,29 +75,29 @@ Map<String, Object?> carSnapshot(VehicleController c, {CarIssue issue = CarIssue
     },
     'drive': [
       live && moving
-          ? item('Consumo', fmt(kml, (kml ?? 0) >= 10 ? 0 : 1), 'km/l', kmPerLLevel(kml), pct: part(kml, 0, 20))
-          : item('Consumo', fmt(lph, 1), 'l/h', fuelLphLevel(lph), pct: part(lph, 0, 10)),
-      item('Média', fmt(avg, (avg ?? 0) >= 10 ? 0 : 1), 'km/l', avgKmPerLLevel(avg), pct: part(avg, 0, 20)),
-      item('Motor', fmt(cool, 0), '°C', coolantLevel(cool), pct: part(cool, 40, 130)),
-      item('Bateria', fmt(batt, 1), 'V', batteryLevel(batt), pct: part(batt, 11, 16)),
+          ? item(tr.carConsumption, fmt(kml, (kml ?? 0) >= 10 ? 0 : 1), tr.kmPerL, kmPerLLevel(kml), pct: part(kml, 0, 20))
+          : item(tr.carConsumption, fmt(lph, 1), tr.lPerH, fuelLphLevel(lph), pct: part(lph, 0, 10)),
+      item(tr.carAverage, fmt(avg, (avg ?? 0) >= 10 ? 0 : 1), tr.kmPerL, avgKmPerLLevel(avg), pct: part(avg, 0, 20)),
+      item(tr.carEngine, fmt(cool, 0), '°C', coolantLevel(cool), pct: part(cool, 40, 130)),
+      item(tr.carBattery, fmt(batt, 1), 'V', batteryLevel(batt), pct: part(batt, 11, 16)),
       loadItem,
     ],
     'engine': [
       loadItem,
-      item('Borboleta', fmt(throttle, 0), '%', throttle == null ? Level.muted : Level.ok,
+      item(tr.carThrottle, fmt(throttle, 0), '%', throttle == null ? Level.muted : Level.ok,
           pct: part(throttle, 0, 100)),
-      item('Admissão', fmt(intake, 0), '°C', intake == null ? Level.muted : Level.accent, pct: part(intake, 0, 80)),
+      item(tr.carIntake, fmt(intake, 0), '°C', intake == null ? Level.muted : Level.accent, pct: part(intake, 0, 80)),
       item('MAP', fmt(map, 0), 'kPa', map == null ? Level.muted : Level.accent, pct: part(map, 0, 110)),
-      item('Trim curto', fmtSigned(stft, 1), '%', trimLevel(stft), pct: part(stft, 0, 25), centered: true),
-      item('Trim longo', fmtSigned(ltft, 1), '%', trimLevel(ltft), pct: part(ltft, 0, 25), centered: true),
+      item(tr.carTrimShort, fmtSigned(stft, 1), '%', trimLevel(stft), pct: part(stft, 0, 25), centered: true),
+      item(tr.carTrimLong, fmtSigned(ltft, 1), '%', trimLevel(ltft), pct: part(ltft, 0, 25), centered: true),
     ],
     'status': [
-      {'title': 'Adaptador', 'text': _adapterText(c, issue)},
-      {'title': 'Luz de injeção', 'text': _milText(d, live)},
-      {'title': 'Códigos de falha', 'text': _dtcText(d, live)},
+      {'title': tr.carAdapter, 'text': _adapterText(c, issue)},
+      {'title': tr.carMil, 'text': _milText(d, live)},
+      {'title': tr.carDtcs, 'text': _dtcText(d, live)},
       {
-        'title': 'Viagem',
-        'text': '${fmt(t.distanceKm, 1)} km · ${fmt(t.fuelL, 2)} L · máx ${fmt(t.maxSpeed, 0)} km/h',
+        'title': tr.carTrip,
+        'text': '${fmt(t.distanceKm, 1)} km · ${fmt(t.fuelL, 2)} L · ${tr.max} ${fmt(t.maxSpeed, 0)} km/h',
       },
     ],
   };
@@ -101,20 +106,20 @@ Map<String, Object?> carSnapshot(VehicleController c, {CarIssue issue = CarIssue
 String _adapterText(VehicleController c, CarIssue issue) {
   if (issue != CarIssue.none) return issue.message;
   final src = c.source;
-  if (src == null) return 'desconectado';
+  if (src == null) return tr.disconnected;
   final name = obdStateName(c.state);
   return c.state == ObdState.error && src.lastError.isNotEmpty ? '$name: ${src.lastError}' : name;
 }
 
 String _milText(VehicleData d, bool live) {
   if (!live) return '--';
-  return d.milOn ? 'acesa · ${d.dtcCount} ${d.dtcCount == 1 ? 'falha' : 'falhas'}' : 'apagada';
+  return d.milOn ? '${tr.carMilOn} · ${d.dtcCount} ${d.dtcCount == 1 ? tr.fault : tr.faults}' : tr.milOff;
 }
 
 String _dtcText(VehicleData d, bool live) {
   if (!live || !d.dtcsRead) return '--';
-  if (d.dtcs.isEmpty) return 'nenhum';
+  if (d.dtcs.isEmpty) return tr.none;
   final shown = d.dtcs.take(4).join(', ');
   final more = d.dtcs.length - 4;
-  return more > 0 ? '$shown e mais $more' : shown;
+  return more > 0 ? '$shown ${tr.carAndMore.replaceFirst('{n}', '$more')}' : shown;
 }

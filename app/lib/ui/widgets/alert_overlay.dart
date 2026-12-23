@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/strings.dart';
 import '../../app/vehicle_controller.dart';
 import '../theme.dart';
 
@@ -34,7 +35,7 @@ class AlertOverlay extends StatelessWidget {
                 style: const TextStyle(color: Colors.black, fontSize: 56, fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 32),
-              const Text('toque para dispensar', style: TextStyle(color: Colors.black54, fontSize: 14)),
+              Text(tr.tapToDismiss, style: const TextStyle(color: Colors.black54, fontSize: 14)),
             ],
           ),
         ),

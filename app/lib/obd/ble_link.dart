@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 
+import '../l10n/strings.dart';
 import 'elm_link.dart';
 
 /// `true` se [uuid] é o UUID curto de 16 bits informado (ex.: 'fff0'), em qualquer forma.
@@ -38,7 +39,7 @@ class BleLink implements ElmLink {
     try {
       await device.connect(timeout: const Duration(seconds: 10));
     } catch (e) {
-      throw ElmLinkException('conexão BLE falhou: $e');
+      throw ElmLinkException('${tr.bleConnFailed}: $e');
     }
     _connected = true;
     _connSub = device.connectionState.listen((s) {
@@ -50,7 +51,7 @@ class BleLink implements ElmLink {
       services = await device.discoverServices();
     } catch (e) {
       await _safeDisconnect();
-      throw ElmLinkException('descoberta de serviços falhou: $e');
+      throw ElmLinkException('${tr.bleDiscoveryFailed}: $e');
     }
     BluetoothService? svc;
     for (final s in services) {
@@ -61,7 +62,7 @@ class BleLink implements ElmLink {
     }
     if (svc == null) {
       await _safeDisconnect();
-      throw ElmLinkException('serviço FFF0 ausente');
+      throw ElmLinkException(tr.bleNoService);
     }
     BluetoothCharacteristic? rx;
     BluetoothCharacteristic? tx;
@@ -73,13 +74,13 @@ class BleLink implements ElmLink {
     if (tx == null && rx != null && (rx.properties.write || rx.properties.writeWithoutResponse)) tx = rx;
     if (rx == null || tx == null) {
       await _safeDisconnect();
-      throw ElmLinkException('características FFF1/FFF2 ausentes');
+      throw ElmLinkException(tr.bleNoChars);
     }
     try {
       await rx.setNotifyValue(true);
     } catch (e) {
       await _safeDisconnect();
-      throw ElmLinkException('subscribe FFF1 falhou: $e');
+      throw ElmLinkException('${tr.bleSubscribeFailed}: $e');
     }
     _notifySub = rx.onValueReceived.listen(_incoming.add);
     _rx = rx;
@@ -89,7 +90,7 @@ class BleLink implements ElmLink {
   @override
   Future<void> write(List<int> bytes) async {
     final tx = _tx;
-    if (tx == null || !_connected) throw ElmLinkException('BLE desconectado');
+    if (tx == null || !_connected) throw ElmLinkException(tr.bleDisconnected);
     var mtu = device.mtuNow - 3;
     if (mtu < 20) mtu = 20;
     // escreve sem resposta quando a característica permite, como o firmware; fragmenta pelo MTU
@@ -99,7 +100,7 @@ class BleLink implements ElmLink {
       try {
         await tx.write(bytes.sublist(off, end), withoutResponse: withoutResponse);
       } catch (e) {
-        throw ElmLinkException('escrita BLE falhou: $e');
+        throw ElmLinkException('${tr.bleWriteFailed}: $e');
       }
     }
   }

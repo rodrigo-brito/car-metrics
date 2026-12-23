@@ -1,3 +1,4 @@
+import '../l10n/strings.dart';
 import '../config.dart';
 
 /// Leitura mais recente do veículo. `null` = ainda não lido / não suportado
@@ -78,34 +79,34 @@ enum ObdState { idle, connecting, initializing, waitingEcu, connected, mock, err
 String obdStateName(ObdState s) {
   switch (s) {
     case ObdState.idle:
-      return 'parado';
+      return tr.stIdle;
     case ObdState.connecting:
-      return 'conectando';
+      return tr.stConnecting;
     case ObdState.initializing:
-      return 'inicializando';
+      return tr.stInitializing;
     case ObdState.waitingEcu:
-      return 'sem ECU (ignição?)';
+      return tr.stWaitingEcu;
     case ObdState.connected:
-      return 'conectado';
+      return tr.stConnected;
     case ObdState.mock:
-      return 'simulação';
+      return tr.simulation;
     case ObdState.error:
-      return 'erro';
+      return tr.stError;
   }
 }
 
 String fuelSystemName(int v) {
   switch (v) {
     case 1:
-      return 'malha aberta';
+      return tr.loopOpen;
     case 2:
-      return 'malha fechada';
+      return tr.loopClosed;
     case 4:
-      return 'aberta (carga)';
+      return tr.loopOpenLoad;
     case 8:
-      return 'aberta (falha)';
+      return tr.loopOpenFault;
     case 16:
-      return 'fechada (falha)';
+      return tr.loopClosedFault;
     default:
       return '--';
   }
@@ -118,19 +119,19 @@ String obdStdName(int v) {
     case 2:
       return 'OBD (EPA)';
     case 3:
-      return 'OBD e OBD-II';
+      return 'OBD ${tr.and} OBD-II';
     case 4:
       return 'OBD-I';
     case 6:
       return 'EOBD';
     case 7:
-      return 'EOBD e OBD-II';
+      return 'EOBD ${tr.and} OBD-II';
     case 9:
       return 'EOBD, OBD, OBD-II';
     case 13:
       return 'JOBD';
     default:
-      return 'outra';
+      return tr.stdOther;
   }
 }
 

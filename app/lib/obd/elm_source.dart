@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
+import '../l10n/strings.dart';
 import '../config.dart';
 import '../data/vehicle_data.dart';
 import 'elm_link.dart';
@@ -69,7 +70,7 @@ class ElmSource extends ObdSource {
       _setState(ObdState.error);
       return false;
     } catch (e) {
-      _err = 'conexão falhou: $e';
+      _err = '${tr.connFailed}: $e';
       _setState(ObdState.error);
       return false;
     }
@@ -85,7 +86,7 @@ class ElmSource extends ObdSource {
       _setState(await _initEcu() ? ObdState.connected : ObdState.waitingEcu);
       return true;
     } catch (e) {
-      _err = 'falha na inicialização: $e';
+      _err = '${tr.initFailed}: $e';
       _setState(ObdState.error);
       return false;
     }
@@ -95,7 +96,7 @@ class ElmSource extends ObdSource {
   Future<void> update(VehicleData d) async {
     if (_state != ObdState.connected && _state != ObdState.waitingEcu) return;
     if (!link.isConnected) {
-      _err = 'conexão caiu';
+      _err = tr.connLost;
       _setState(ObdState.error);
       return;
     }
@@ -144,7 +145,7 @@ class ElmSource extends ObdSource {
       _err = e.message;
       _setState(ObdState.error);
     } catch (e) {
-      _err = 'erro de comunicação: $e';
+      _err = '${tr.commError}: $e';
       _setState(ObdState.error);
     }
   }
@@ -200,7 +201,7 @@ class ElmSource extends ObdSource {
     } on ElmLinkException catch (e) {
       _err = e.message;
     } catch (e) {
-      _err = 'erro ao ler falhas: $e';
+      _err = '${tr.dtcReadError}: $e';
     }
     d.dtcsRead = true;
     d.dtcsReadAt = _clock();
@@ -289,14 +290,14 @@ class ElmSource extends ObdSource {
       final r = await cmd(c, timeoutMs: c == 'ATZ' ? 4000 : 1500);
       if (r.contains('ELM') || r.contains('OK')) alive = true;
     }
-    if (!alive) _err = 'adaptador não respondeu aos comandos AT';
+    if (!alive) _err = tr.noAtReply;
     return alive;
   }
 
   Future<bool> _initEcu() async {
     var r = await cmd('0100', timeoutMs: 10000); // força busca de protocolo
     if (!r.contains('41')) {
-      _err = 'ECU não respondeu (ignição ligada?)';
+      _err = tr.noEcuReply;
       return false;
     }
     _err = '';

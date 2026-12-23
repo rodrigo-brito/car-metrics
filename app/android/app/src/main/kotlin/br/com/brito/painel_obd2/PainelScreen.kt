@@ -69,9 +69,9 @@ class PainelScreen(carContext: CarContext) : Screen(carContext) {
             ?: return TabTemplate.Builder(tabCallback).setLoading(true).build()
         return TabTemplate.Builder(tabCallback)
             .setHeaderAction(Action.APP_ICON)
-            .addTab(tab(DRIVE, "Dirigir", R.drawable.ic_car_drive))
-            .addTab(tab(ENGINE, "Motor", R.drawable.ic_car_engine))
-            .addTab(tab(STATUS, "Status", R.drawable.ic_car_status))
+            .addTab(tab(DRIVE, carContext.getString(R.string.car_drive), R.drawable.ic_car_drive))
+            .addTab(tab(ENGINE, carContext.getString(R.string.car_engine), R.drawable.ic_car_engine))
+            .addTab(tab(STATUS, carContext.getString(R.string.car_status), R.drawable.ic_car_status))
             .setActiveTabContentId(tab)
             .setTabContents(TabContents.Builder(content(s)).build())
             .build()
@@ -231,7 +231,8 @@ class PainelScreen(carContext: CarContext) : Screen(carContext) {
         for (item in items(s, STATUS)) {
             pane.addRow(Row.Builder().setTitle(item["title"] as String).addText(item["text"] as String).build())
         }
-        pane.addAction(Action.Builder().setTitle("Reconectar").setOnClickListener(CarLink::reconnect).build())
+        pane.addAction(Action.Builder().setTitle(carContext.getString(R.string.car_reconnect))
+            .setOnClickListener(CarLink::reconnect).build())
         return PaneTemplate.Builder(pane.build()).build()
     }
 

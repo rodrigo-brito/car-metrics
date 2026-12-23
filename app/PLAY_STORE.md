@@ -65,7 +65,8 @@ Envie esse bundle em **Testes → Teste interno**, não em produção, e com um 
 ### Ficha da loja e artes
 
 Textos prontos para colar e o mapa dos arquivos de imagem estão em
-[store/ficha-da-loja.md](store/ficha-da-loja.md). As artes ficam em `store/`.
+[store/ficha-da-loja.md](store/ficha-da-loja.md), com as traduções em
+[inglês](store/ficha-da-loja.en.md) e [espanhol](store/ficha-da-loja.es.md). As artes ficam em `store/`.
 
 Para renderizar uma arte de novo depois de editar o HTML:
 
