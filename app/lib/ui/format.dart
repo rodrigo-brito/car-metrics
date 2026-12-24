@@ -1,5 +1,10 @@
 /// Formatação igual à do painel: `--` quando não há leitura.
-String fmt(double? v, int dec, [String nan = '--']) => v == null ? nan : v.toStringAsFixed(dec);
+String fmt(double? v, int dec, [String nan = '--']) {
+  if (v == null) return nan;
+  final s = v.toStringAsFixed(dec);
+  // -0.3 arredonda para "-0"
+  return v < 0 && double.parse(s) == 0 ? s.substring(1) : s;
+}
 
 String fmtSigned(double? v, int dec) => v == null ? '--' : '${v >= 0 ? '+' : ''}${v.toStringAsFixed(dec)}';
 

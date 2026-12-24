@@ -189,7 +189,7 @@ class _Dial extends StatelessWidget {
               children: [
                 OneLine(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                       color: Palette.muted, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1),
                 ),
                 FittedBox(
@@ -201,7 +201,7 @@ class _Dial extends StatelessWidget {
                 ),
                 OneLine(direction, style: TextStyle(color: color, fontSize: 14)),
                 const SizedBox(height: 6),
-                Text(maxText, style: const TextStyle(color: Palette.muted, fontSize: 11)),
+                Text(maxText, style: TextStyle(color: Palette.muted, fontSize: 11)),
               ],
             ),
           ),

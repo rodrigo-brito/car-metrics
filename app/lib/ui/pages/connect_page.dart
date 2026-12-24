@@ -14,6 +14,7 @@ import '../../obd/obd_source.dart';
 import '../theme.dart';
 import 'dashboard_screen.dart';
 import 'incline_page.dart';
+import 'theme_page.dart';
 import '../widgets/two_column.dart';
 
 /// Tela inicial: ao abrir, varre o Bluetooth e lista os dispositivos. Qualquer um pode ser
@@ -280,7 +281,7 @@ class _ConnectPageState extends State<ConnectPage> {
                       ),
                     ),
                   ),
-                  const VerticalDivider(color: Palette.line, width: 1),
+                  VerticalDivider(color: Palette.line, width: 1),
                   Expanded(
                     child: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 20, 20), children: list),
                   ),
@@ -322,7 +323,7 @@ class _ConnectPageState extends State<ConnectPage> {
       const SizedBox(height: 12),
       Text(
         tr.tagline,
-        style: const TextStyle(color: Palette.muted, fontSize: 14),
+        style: TextStyle(color: Palette.muted, fontSize: 14),
       ),
       SizedBox(height: compact ? 12 : 20),
       if (saved != null) ...[
@@ -363,6 +364,12 @@ class _ConnectPageState extends State<ConnectPage> {
         icon: const Icon(Icons.terrain),
         label: Text(tr.inclineNoObd),
       ),
+      const SizedBox(height: 8),
+      OutlinedButton.icon(
+        onPressed: () => ThemePage.open(context),
+        icon: const Icon(Icons.palette_outlined),
+        label: Text(tr.themeTitle),
+      ),
       const SizedBox(height: 16),
       if (busy)
         ListenableBuilder(
@@ -374,7 +381,7 @@ class _ConnectPageState extends State<ConnectPage> {
               Expanded(
                 child: Text(
                   '${_connecting ? _connectingTo : 'Android Auto'} · ${obdStateName(c.state)}',
-                  style: const TextStyle(color: Palette.muted),
+                  style: TextStyle(color: Palette.muted),
                 ),
               ),
               TextButton(onPressed: _cancel, child: Text(tr.cancel)),
@@ -397,28 +404,28 @@ class _ConnectPageState extends State<ConnectPage> {
           Expanded(
             child: Text(
               tr.btDevices,
-              style: const TextStyle(color: Palette.muted, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1),
+              style: TextStyle(color: Palette.muted, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1),
             ),
           ),
-          if (_scanning) Text(tr.searching, style: const TextStyle(color: Palette.muted, fontSize: 12)),
+          if (_scanning) Text(tr.searching, style: TextStyle(color: Palette.muted, fontSize: 12)),
         ],
       ),
       if (_scanning)
-        const Padding(
+        Padding(
           padding: EdgeInsets.only(top: 8),
           child: LinearProgressIndicator(color: Palette.accent, backgroundColor: Palette.line),
         ),
       if (!_scanned && !_scanning)
         Padding(
           padding: const EdgeInsets.only(top: 8),
-          child: Text(tr.tapSearch, style: const TextStyle(color: Palette.muted)),
+          child: Text(tr.tapSearch, style: TextStyle(color: Palette.muted)),
         ),
       if (_scanned && !_scanning && _devices.isEmpty)
         Padding(
           padding: const EdgeInsets.only(top: 8),
           child: Text(
             tr.noDevices,
-            style: const TextStyle(color: Palette.muted),
+            style: TextStyle(color: Palette.muted),
           ),
         ),
       for (final d in _devices)
@@ -428,7 +435,7 @@ class _ConnectPageState extends State<ConnectPage> {
           padding: const EdgeInsets.only(top: 12),
           child: Text(
             tr.tapDevice,
-            style: const TextStyle(color: Palette.muted, fontSize: 12),
+            style: TextStyle(color: Palette.muted, fontSize: 12),
           ),
         ),
     ];
@@ -449,24 +456,24 @@ class _SavedCard extends StatelessWidget {
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: Palette.accent),
+        side: BorderSide(color: Palette.accent),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
         child: Row(
           children: [
-            const Icon(Icons.star, color: Palette.accent, size: 20),
+            Icon(Icons.star, color: Palette.accent, size: 20),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(tr.isDefault, style: const TextStyle(color: Palette.muted, fontSize: 12)),
+                  Text(tr.isDefault, style: TextStyle(color: Palette.muted, fontSize: 12)),
                   Text(
                     saved.label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Palette.txt, fontWeight: FontWeight.w600, fontSize: 16),
+                    style: TextStyle(color: Palette.txt, fontWeight: FontWeight.w600, fontSize: 16),
                   ),
                 ],
               ),
@@ -475,7 +482,7 @@ class _SavedCard extends StatelessWidget {
             IconButton(
               onPressed: enabled ? onForget : null,
               tooltip: tr.forgetDefault,
-              icon: const Icon(Icons.close, color: Palette.muted, size: 20),
+              icon: Icon(Icons.close, color: Palette.muted, size: 20),
             ),
           ],
         ),
@@ -511,9 +518,9 @@ class _DeviceTile extends StatelessWidget {
         ),
         subtitle: Text(
           '${device.id}${device.hasFff0 ? '  [FFF0]' : ''}${isDefault ? '  · ${tr.isDefault}' : ''}',
-          style: const TextStyle(color: Palette.muted, fontSize: 12),
+          style: TextStyle(color: Palette.muted, fontSize: 12),
         ),
-        trailing: Text('${device.rssi} dBm', style: const TextStyle(color: Palette.muted)),
+        trailing: Text('${device.rssi} dBm', style: TextStyle(color: Palette.muted)),
       ),
     );
   }

@@ -5,14 +5,19 @@ import 'theme.dart';
 
 /// Faixa em que uma leitura está. Define a cor dela no celular e na tela do Android Auto.
 enum Level {
-  muted(Palette.muted),
-  accent(Palette.accent),
-  ok(Palette.ok),
-  warn(Palette.warn),
-  bad(Palette.bad);
+  muted,
+  accent,
+  ok,
+  warn,
+  bad;
 
-  const Level(this.color);
-  final Color color;
+  Color get color => switch (this) {
+        muted => Palette.muted,
+        accent => Palette.accent,
+        ok => Palette.ok,
+        warn => Palette.warn,
+        bad => Palette.bad,
+      };
 }
 
 Level kmPerLLevel(double? v) => _higherIsBetter(v, 12, 8);

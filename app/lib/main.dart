@@ -2,14 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'l10n/strings.dart';
+import 'app/theme_prefs.dart';
 import 'app/vehicle_controller.dart';
 import 'car/car_bridge.dart';
 import 'obd/mock_source.dart';
 import 'ui/pages/connect_page.dart';
 import 'ui/theme.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await ThemePrefs.load(); // antes da primeira tela, para não piscar o tema padrão
   // fora da árvore de widgets: o Android Auto usa o mesmo controlador sem tela no celular
   final controller = VehicleController();
   CarBridge(controller).attach();
@@ -40,6 +42,19 @@ class _PainelAppState extends State<PainelApp> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    painelTheme.addListener(_onTheme);
+  }
+
+  /// As telas leem as cores direto de [Palette]: redesenha todas, inclusive as que estão por
+  /// baixo, sem remontar (a navegação e a conexão continuam como estão).
+  void _onTheme() {
+    void refresh(Element e) {
+      e.markNeedsBuild();
+      if (e is RenderObjectElement) e.renderObject.markNeedsPaint();
+      e.visitChildren(refresh);
+    }
+
+    refresh(context as Element);
   }
 
   @override
@@ -47,6 +62,7 @@ class _PainelAppState extends State<PainelApp> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    painelTheme.removeListener(_onTheme);
     WidgetsBinding.instance.removeObserver(this);
     if (widget.controller == null) _controller.dispose();
     super.dispose();

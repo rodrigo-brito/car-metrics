@@ -4,6 +4,7 @@ import '../../app/vehicle_controller.dart';
 import '../../data/vehicle_data.dart';
 import '../../l10n/strings.dart';
 import '../format.dart';
+import '../pages/theme_page.dart';
 import '../theme.dart';
 
 /// Barra de status do topo, comum às três páginas: ponto de estado, nome da página,
@@ -56,11 +57,11 @@ class StatusBar extends StatelessWidget {
                 children: [
                   TextSpan(
                     text: pageName,
-                    style: const TextStyle(color: Palette.txt, fontWeight: FontWeight.w700, fontSize: 15),
+                    style: TextStyle(color: Palette.txt, fontWeight: FontWeight.w700, fontSize: 15),
                   ),
                   TextSpan(
                     text: pageName.isEmpty ? stateText : '   $stateText',
-                    style: const TextStyle(color: Palette.muted, fontSize: 14),
+                    style: TextStyle(color: Palette.muted, fontSize: 14),
                   ),
                 ],
               ),
@@ -91,11 +92,19 @@ class StatusBar extends StatelessWidget {
                     ),
                   Text(
                     fmtDuration(controller.tripElapsedMs),
-                    style: const TextStyle(color: Palette.muted, fontSize: 14),
+                    style: TextStyle(color: Palette.muted, fontSize: 14),
                   ),
                 ],
               ),
             ),
+          ),
+          IconButton(
+            onPressed: () => ThemePage.open(context),
+            tooltip: tr.themeTitle,
+            padding: EdgeInsets.zero,
+            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+            icon: Icon(Icons.palette_outlined, color: Palette.muted, size: 20),
           ),
           if (onDisconnect != null)
             IconButton(
@@ -104,7 +113,7 @@ class StatusBar extends StatelessWidget {
               padding: EdgeInsets.zero,
               visualDensity: VisualDensity.compact,
               constraints: const BoxConstraints.tightFor(width: 36, height: 36),
-              icon: const Icon(Icons.power_settings_new, color: Palette.muted, size: 20),
+              icon: Icon(Icons.power_settings_new, color: Palette.muted, size: 20),
             ),
         ],
       ),

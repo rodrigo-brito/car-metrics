@@ -171,19 +171,22 @@ class PainelScreen(carContext: CarContext) : Screen(carContext) {
         return SectionedItemTemplate.Builder().addSection(section.build()).build()
     }
 
-    private fun bigDial(item: Map<*, *>): CarIcon = icon("big/$item") {
+    private fun bigDial(item: Map<*, *>): CarIcon = icon("big/$item") { look ->
         bigDial(
             item["title"] as String, item["value"] as String, item["unit"] as String, item["level"] as String,
-            (item["pct"] as Number?)?.toFloat(), item["centered"] == true,
+            (item["pct"] as Number?)?.toFloat(), item["centered"] == true, look,
         )
     }
 
     private fun gaugeIcon(s: Map<*, *>): CarIcon {
         val g = s["gauge"] as Map<*, *>
-        return icon("gauge/$g") {
+        return icon("gauge/$g") { look ->
             gauge(
-                g["speed"] as String, g["rpm"] as String,
-                (g["rpmPart"] as Number).toFloat(), g["rpmHigh"] == true,
+                Gauge(
+                    g["speed"] as String, g["rpm"] as String, (g["rpmPart"] as Number).toFloat(),
+                    (g["speedPart"] as Number).toFloat(), g["rpmHigh"] == true,
+                ),
+                look,
             )
         }
     }
@@ -199,7 +202,7 @@ class PainelScreen(carContext: CarContext) : Screen(carContext) {
                 Row.Builder()
                     .setTitle(item["title"] as String)
                     .addText(item["unit"] as String)
-                    .setImage(icon("card/$level/$value") { card(value, level) }, Row.IMAGE_TYPE_LARGE)
+                    .setImage(icon("card/$level/$value") { card(value, level, it) }, Row.IMAGE_TYPE_LARGE)
                     .build(),
             )
         }
@@ -218,7 +221,7 @@ class PainelScreen(carContext: CarContext) : Screen(carContext) {
                     .setTitle(item["title"] as String)
                     .setText(item["unit"] as String)
                     .setImage(
-                        icon("dial/$level/$value/$part/$centered") { dial(value, level, part, centered) },
+                        icon("dial/$level/$value/$part/$centered") { dial(value, level, part, centered, it) },
                         GridItem.IMAGE_TYPE_LARGE,
                     )
                     .build(),
@@ -243,8 +246,14 @@ class PainelScreen(carContext: CarContext) : Screen(carContext) {
     private fun items(s: Map<*, *>, key: String): List<Map<*, *>> =
         (s[key] as List<*>).map { it as Map<*, *> }
 
+    /** Tema escolhido no celular. */
+    private val look get() = Look.of(state?.get("theme") as? Map<*, *>)
+
     /** Desenha só o que mudou; o resto sai do cache. */
-    private fun icon(key: String, draw: PainelArt.() -> Bitmap): CarIcon =
-        icons.get(key) ?: CarIcon.Builder(IconCompat.createWithBitmap(PainelArt.draw())).build()
-            .also { icons.put(key, it) }
+    private fun icon(key: String, draw: PainelArt.(Look) -> Bitmap): CarIcon {
+        val look = look
+        val themed = "${look.id}/$key"
+        return icons.get(themed) ?: CarIcon.Builder(IconCompat.createWithBitmap(PainelArt.draw(look))).build()
+            .also { icons.put(themed, it) }
+    }
 }

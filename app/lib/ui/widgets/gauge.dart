@@ -4,23 +4,36 @@ import 'package:flutter/material.dart';
 
 import '../format.dart';
 import '../theme.dart';
+import 'sport_dials.dart';
 
-/// Velocímetro com arco de rpm em gradiente (ciano → verde → laranja → vermelho),
-/// como o do painel: 300° a partir das 7 horas, marcas a cada 1000 rpm, vermelhas acima de 6000.
+/// Velocímetro com conta-giros, no desenho do tema em uso (ou de [theme], nas prévias).
 class SpeedGauge extends StatelessWidget {
-  const SpeedGauge({super.key, required this.speedKmh, required this.rpm, this.size = 260});
+  const SpeedGauge({super.key, required this.speedKmh, required this.rpm, this.size = 260, this.theme});
   final double? speedKmh;
   final double? rpm;
   final double size;
+  final PainelTheme? theme;
 
   @override
   Widget build(BuildContext context) {
+    final t = theme ?? painelTheme.value;
+    if (t.isClassic) return _classic(t);
+    // os textos fazem parte do desenho: o leitor de tela recebe o resumo
+    return Semantics(
+      label: '${fmt(speedKmh, 0)} km/h, ${fmt(rpm, 0)} rpm',
+      child: CustomPaint(size: Size.square(size), painter: SportDialPainter(t, speedKmh: speedKmh, rpm: rpm)),
+    );
+  }
+
+  /// Arco de rpm em gradiente (ciano → verde → laranja → vermelho), como o do painel ESP32:
+  /// 300° a partir das 7 horas, marcas a cada 1000 rpm, vermelhas acima de 6000.
+  Widget _classic(PainelTheme t) {
     final r = rpm ?? 0;
     return SizedBox(
       width: size,
       height: size,
       child: CustomPaint(
-        painter: _GaugePainter(r),
+        painter: _GaugePainter(r, t),
         // os textos já são proporcionais ao mostrador; a fonte do sistema não os aumenta,
         // senão passariam do círculo
         child: MediaQuery.withNoTextScaling(
@@ -29,13 +42,13 @@ class SpeedGauge extends StatelessWidget {
             children: [
               Text(
                 fmt(speedKmh, 0),
-                style: TextStyle(color: Palette.txt, fontSize: size * 0.28, fontWeight: FontWeight.w700, height: 1),
+                style: TextStyle(color: t.txt, fontSize: size * 0.28, fontWeight: FontWeight.w700, height: 1),
               ),
-              Text('km/h', style: TextStyle(color: Palette.muted, fontSize: size * 0.07)),
+              Text('km/h', style: TextStyle(color: t.muted, fontSize: size * 0.07)),
               SizedBox(height: size * 0.06),
               Text(
                 '${fmt(rpm, 0)} rpm',
-                style: TextStyle(color: r > 5500 ? Palette.bad : Palette.txt, fontSize: size * 0.075),
+                style: TextStyle(color: r > 5500 ? Palette.bad : t.txt, fontSize: size * 0.075),
               ),
             ],
           ),
@@ -45,16 +58,10 @@ class SpeedGauge extends StatelessWidget {
   }
 }
 
-/// Cor do arco em função da fração 0..1 da faixa de rpm (0..7000).
-Color rpmColor(double t) {
-  if (t < 0.55) return Color.lerp(Palette.accent, Palette.ok, t / 0.55)!;
-  if (t < 0.8) return Color.lerp(Palette.ok, Palette.warn, (t - 0.55) / 0.25)!;
-  return Color.lerp(Palette.warn, Palette.bad, (t - 0.8) / 0.2)!;
-}
-
 class _GaugePainter extends CustomPainter {
-  _GaugePainter(this.rpm);
+  _GaugePainter(this.rpm, this.theme);
   final double rpm;
+  final PainelTheme theme;
 
   // No firmware o arco vai de 30° a 330° medidos a partir das 6 horas, no sentido horário.
   // No Canvas, 0° fica às 3 horas: o início cai em 120°.
@@ -70,14 +77,14 @@ class _GaugePainter extends CustomPainter {
     final paint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = thickness
-      ..color = Palette.line;
+      ..color = theme.line;
     canvas.drawArc(rect, _rad(startDeg), _rad(spanDeg), false, paint);
 
     final r = rpm < 0 ? 0.0 : (rpm > 7000 ? 7000.0 : rpm);
     final end = r / 7000 * spanDeg;
     for (var a = 0.0; a < end; a += 10) {
       final len = min(10.0, end - a);
-      paint.color = rpmColor(a / spanDeg);
+      paint.color = _rpmColor(a / spanDeg);
       canvas.drawArc(rect, _rad(startDeg + a), _rad(len + 0.6), false, paint);
     }
 
@@ -86,13 +93,20 @@ class _GaugePainter extends CustomPainter {
     for (var k = 0; k <= 7; k++) {
       final ang = _rad(startDeg + k * spanDeg / 7);
       final dir = Offset(cos(ang), sin(ang));
-      tick.color = k >= 6 ? Palette.bad : Palette.muted;
+      tick.color = k >= 6 ? Palette.bad : theme.muted;
       canvas.drawLine(c + dir * (inner - 3), c + dir * (inner - 10), tick);
     }
+  }
+
+  /// Cor do arco em função da fração 0..1 da faixa de rpm (0..7000).
+  Color _rpmColor(double t) {
+    if (t < 0.55) return Color.lerp(theme.accent, Palette.ok, t / 0.55)!;
+    if (t < 0.8) return Color.lerp(Palette.ok, Palette.warn, (t - 0.55) / 0.25)!;
+    return Color.lerp(Palette.warn, Palette.bad, (t - 0.8) / 0.2)!;
   }
 
   double _rad(double deg) => deg * pi / 180;
 
   @override
-  bool shouldRepaint(_GaugePainter oldDelegate) => oldDelegate.rpm != rpm;
+  bool shouldRepaint(_GaugePainter old) => old.rpm != rpm || old.theme != theme;
 }

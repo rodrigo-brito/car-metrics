@@ -136,7 +136,7 @@ class DrivePage extends StatelessWidget {
                 const SizedBox(height: 8),
                 load,
                 const SizedBox(height: 10),
-                const Divider(color: Palette.line, height: 1),
+                Divider(color: Palette.line, height: 1),
                 const SizedBox(height: 8),
                 footer,
               ],
@@ -168,10 +168,10 @@ class _TripFooter extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                OneLine(it.$1, style: const TextStyle(color: Palette.muted, fontSize: 11)),
+                OneLine(it.$1, style: TextStyle(color: Palette.muted, fontSize: 11)),
                 Padding(
                   padding: const EdgeInsets.only(right: 6),
-                  child: OneLine(it.$2, style: const TextStyle(color: Palette.txt, fontSize: 15)),
+                  child: OneLine(it.$2, style: TextStyle(color: Palette.txt, fontSize: 15)),
                 ),
               ],
             ),

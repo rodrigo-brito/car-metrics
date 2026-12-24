@@ -13,7 +13,8 @@ import kotlin.math.sin
 
 /**
  * Desenhos do painel para o Android Auto, que só aceita imagens prontas dentro dos modelos dele.
- * Mesmas formas e cores de `gauge.dart` e `theme.dart`. Cada desenho tem fundo
+ * As cores vêm do tema escolhido no celular ([Look]); os velocímetros
+ * esportivos ficam em [SportDials]. Cada desenho tem fundo
  * escuro próprio: o Android Auto pode informar tema claro e ainda assim mostrar a tela escura.
  */
 object PainelArt {
@@ -26,18 +27,15 @@ object PainelArt {
     private const val DIAL_PX = 192
     private const val BIG_PX = 320
 
-    private val txt = Color.rgb(247, 243, 247)
-    private val muted = Color.rgb(170, 168, 170)
-    private val track = Color.rgb(52, 56, 58)
-    private val bg = Color.BLACK
-    private val accent = Color.rgb(0, 255, 255)
     private val ok = Color.rgb(0, 255, 66)
     private val warn = Color.rgb(255, 165, 0)
     private val bad = Color.rgb(255, 48, 48)
 
-    private val bold = Typeface.create("sans-serif-condensed", Typeface.BOLD)
+    private val upright = Typeface.create("sans-serif-condensed", Typeface.BOLD)
+    private val slanted = Typeface.create("sans-serif-condensed", Typeface.BOLD_ITALIC)
+    private val Look.bold get() = if (italic) slanted else upright
 
-    private fun level(name: String): Int = when (name) {
+    private fun Look.level(name: String): Int = when (name) {
         "accent" -> accent
         "ok" -> ok
         "warn" -> warn
@@ -45,19 +43,29 @@ object PainelArt {
         else -> muted
     }
 
-    /** Velocímetro: arco de rpm em gradiente, marcas a cada 1000 rpm e a velocidade no centro. */
-    fun gauge(speed: String, rpm: String, rpmPart: Float, rpmHigh: Boolean): Bitmap = bitmap(GAUGE_PX, GAUGE_PX) { c ->
+    /** Velocímetro com conta-giros, no desenho do tema. */
+    fun gauge(g: Gauge, look: Look = Look()): Bitmap = bitmap(GAUGE_PX, GAUGE_PX) { c ->
+        c.save()
+        c.translate(GAUGE_PX / 2f, GAUGE_PX / 2f)
+        c.scale(GAUGE_PX / 200f, GAUGE_PX / 200f)
+        val done = SportDials(c, look, g).draw()
+        c.restore()
+        if (!done) classicGauge(c, g, look)
+    }
+
+    /** Arco de rpm em gradiente, marcas a cada 1000 rpm e a velocidade no centro. */
+    private fun classicGauge(c: Canvas, g: Gauge, look: Look) = with(look) {
         val size = GAUGE_PX.toFloat()
         c.drawCircle(size / 2, size / 2, size / 2, fill(bg))
         val mid = size / 2
         val thick = mid * 12 / 77
         val box = RectF(thick / 2, thick / 2, size - thick / 2, size - thick / 2)
-        val arc = stroke(thick, track)
+        val arc = stroke(track, thick)
         c.drawArc(box, START, SPAN, false, arc)
-        val end = rpmPart * SPAN
+        val end = g.rpmPart * SPAN
         var a = 0f
         while (a < end) {
-            arc.color = rpmColor(a / SPAN)
+            arc.color = look.rpmColor(a / SPAN)
             c.drawArc(box, START + a, min(10f, end - a) + 0.6f, false, arc)
             a += 10f
         }
@@ -68,77 +76,66 @@ object PainelArt {
             val y = sin(ang).toFloat()
             c.drawLine(
                 mid + x * (inner - 5), mid + y * (inner - 5), mid + x * (inner - 17), mid + y * (inner - 17),
-                stroke(4f, if (k >= 6) bad else muted),
+                stroke(if (k >= 6) bad else muted, 4f),
             )
         }
-        text(c, speed, mid, size * 0.42f, size * 0.36f, size * 0.60f, txt, bold)
+        text(c, g.speed, mid, size * 0.42f, size * 0.36f, size * 0.60f, txt, bold)
         text(c, "km/h", mid, size * 0.62f, size * 0.09f, size * 0.5f, muted)
-        text(c, "$rpm rpm", mid, size * 0.75f, size * 0.105f, size * 0.5f, if (rpmHigh) bad else txt, bold)
+        text(c, "${g.rpm} rpm", mid, size * 0.75f, size * 0.105f, size * 0.5f, if (g.rpmHigh) bad else txt, bold)
     }
 
     /** Cartão das linhas ao lado do velocímetro: faixa colorida e o número, o maior que couber. */
-    fun card(value: String, level: String): Bitmap = bitmap(DIAL_PX, DIAL_PX) { c ->
+    fun card(value: String, level: String, look: Look = Look()): Bitmap = bitmap(DIAL_PX, DIAL_PX) { c ->
         val size = DIAL_PX.toFloat()
         c.clipPath(Path().apply { addRoundRect(RectF(0f, 0f, size, size), 28f, 28f, Path.Direction.CW) })
-        c.drawColor(bg)
-        c.drawRect(0f, 0f, 16f, size, fill(level(level)))
-        text(c, value, size / 2 + 8, size / 2, size * 0.66f, size * 0.86f, txt, bold)
+        c.drawColor(look.bg)
+        c.drawRect(0f, 0f, 16f, size, fill(look.level(level)))
+        text(c, value, size / 2 + 8, size / 2, size * 0.66f, size * 0.86f, look.txt, look.bold)
     }
 
     /**
      * Mostrador grande, com rótulo e unidade dentro: faz par com o velocímetro.
      * [part] vai de 0 a 1, ou de -1 a 1 a partir do topo se [centered]; null = arco vazio.
      */
-    fun bigDial(label: String, value: String, unit: String, level: String, part: Float?, centered: Boolean): Bitmap =
+    fun bigDial(
+        label: String, value: String, unit: String, level: String, part: Float?, centered: Boolean, look: Look = Look(),
+    ): Bitmap =
         bitmap(BIG_PX, BIG_PX) { c ->
             val size = BIG_PX.toFloat()
-            ring(c, size, size * 0.07f, level, part, centered)
-            text(c, label, size / 2, size * 0.26f, size * 0.105f, size * 0.60f, muted)
-            text(c, value, size / 2, size * 0.51f, size * 0.36f, size * 0.74f, txt, bold)
-            text(c, unit, size / 2, size * 0.76f, size * 0.105f, size * 0.45f, muted)
+            look.ring(c, size, size * 0.07f, level, part, centered)
+            text(c, label, size / 2, size * 0.26f, size * 0.105f, size * 0.60f, look.muted)
+            text(c, value, size / 2, size * 0.51f, size * 0.36f, size * 0.74f, look.txt, look.bold)
+            text(c, unit, size / 2, size * 0.76f, size * 0.105f, size * 0.45f, look.muted)
         }
 
     /** Mostrador só com o número, para carros sem o formato em blocos. [part] como em [bigDial]. */
-    fun dial(value: String, level: String, part: Float?, centered: Boolean): Bitmap = bitmap(DIAL_PX, DIAL_PX) { c ->
+    fun dial(
+        value: String, level: String, part: Float?, centered: Boolean, look: Look = Look(),
+    ): Bitmap = bitmap(DIAL_PX, DIAL_PX) { c ->
         val size = DIAL_PX.toFloat()
-        ring(c, size, size * 0.09f, level, part, centered)
-        text(c, value, size / 2, size / 2, size * 0.46f, size * 0.70f, txt, bold)
+        look.ring(c, size, size * 0.09f, level, part, centered)
+        text(c, value, size / 2, size / 2, size * 0.46f, size * 0.70f, look.txt, look.bold)
     }
 
-    private fun ring(c: Canvas, size: Float, thick: Float, level: String, part: Float?, centered: Boolean) {
+    private fun Look.ring(c: Canvas, size: Float, thick: Float, level: String, part: Float?, centered: Boolean) {
         c.drawCircle(size / 2, size / 2, size / 2, fill(bg))
         val box = RectF(thick / 2, thick / 2, size - thick / 2, size - thick / 2)
-        c.drawArc(box, START, SPAN, false, stroke(thick, track))
-        val arc = stroke(thick, level(level))
+        c.drawArc(box, START, SPAN, false, stroke(track, thick))
+        val arc = stroke(level(level), thick)
         when {
             part == null -> {}
             centered -> {
                 c.drawArc(box, 270f, part * SPAN / 2, false, arc)
-                c.drawLine(size / 2, 0f, size / 2, thick * 1.4f, stroke(4f, txt))
+                c.drawLine(size / 2, 0f, size / 2, thick * 1.4f, stroke(txt, 4f))
             }
             else -> c.drawArc(box, START, part * SPAN, false, arc)
         }
     }
 
-    private fun rpmColor(t: Float): Int = when {
+    private fun Look.rpmColor(t: Float): Int = when {
         t < 0.55f -> mix(accent, ok, t / 0.55f)
         t < 0.8f -> mix(ok, warn, (t - 0.55f) / 0.25f)
         else -> mix(warn, bad, (t - 0.8f) / 0.2f)
-    }
-
-    private fun mix(a: Int, b: Int, t: Float): Int {
-        fun ch(x: Int, y: Int) = (x + (y - x) * t).toInt()
-        return Color.rgb(
-            ch(Color.red(a), Color.red(b)), ch(Color.green(a), Color.green(b)), ch(Color.blue(a), Color.blue(b)),
-        )
-    }
-
-    private fun fill(ink: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ink }
-
-    private fun stroke(width: Float, ink: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = width
-        color = ink
     }
 
     /** Texto centrado em ([x], [y]); encolhe se passar de [room]. */
