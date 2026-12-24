@@ -42,6 +42,7 @@ class PainelCarTest {
         inst.runOnMainSync {
             assertNull(CarLink.state)
             ctx = TestCarContext.createCarContext(inst.targetContext)
+            ctx.updateHandshakeInfo(HandshakeInfo("host.de.teste", 8))
             session = SessionController(PainelSession(), ctx, Intent())
             session.moveToState(Lifecycle.State.RESUMED)
         }
@@ -66,7 +67,7 @@ class PainelCarTest {
 
     private val sample = mapOf(
         "needsSetup" to false,
-        "gauge" to mapOf("speed" to "88", "rpm" to "2500", "rpmPart" to 0.36, "rpmHigh" to false),
+        "gauge" to mapOf("speed" to "88", "rpm" to "2500", "rpmPart" to 0.36, "speedPart" to 0.37, "rpmHigh" to false),
         "drive" to List(5) { item("d$it", "14.1", null) },
         "engine" to List(6) { item("e$it", "+2.5", if (it == 0) null else 0.4) },
         "status" to List(4) { mapOf("title" to "s$it", "text" to "x") },
@@ -124,13 +125,34 @@ class PainelCarTest {
     /** Desenha os casos extremos: sem leitura, número comprido, arco cheio e trim fora da faixa. */
     @Test
     fun desenhosAceitamCasosExtremos() {
-        assertNotNull(PainelArt.gauge("--", "--", 0f, false))
-        assertNotNull(PainelArt.gauge("188", "7000", 1f, true))
+        assertNotNull(PainelArt.gauge(Gauge("--", "--", 0f)))
+        assertNotNull(PainelArt.gauge(Gauge("188", "7000", 1f, 0.78f, true)))
         assertNotNull(PainelArt.card("--", "muted"))
         assertNotNull(PainelArt.card("14.1", "ok"))
         assertNotNull(PainelArt.bigDial("Média", "--", "km/l", "muted", null, false))
         assertNotNull(PainelArt.bigDial("Trim longo", "-25.0", "%", "bad", -1f, true))
         assertNotNull(PainelArt.dial("--", "muted", null, false))
         assertNotNull(PainelArt.dial("-25.0", "bad", -1f, true))
+    }
+
+    /** Salva cada velocímetro em files/temas do app, para comparar com o celular. */
+    @Test
+    fun cadaTemaTemOProprioVelocimetro() {
+        val dir = java.io.File(inst.targetContext.filesDir, "temas").apply { mkdirs() }
+        val seen = mutableSetOf<Int>()
+        for (id in listOf("classic", "track", "formula", "neon", "retro", "clubsport")) {
+            val look = Look(id, italic = id == "track" || id == "formula")
+            for (g in listOf(Gauge("--", "--", 0f), Gauge("188", "7000", 1f, 0.78f, true), Gauge("87", "4200", 0.6f, 0.36f))) {
+                val art = PainelArt.gauge(g, look)
+                java.io.File(dir, "$id-${g.speed}.png").outputStream()
+                    .use { art.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+                if (g.speed == "87") {
+                    val pixels = IntArray(art.width * art.height)
+                    art.getPixels(pixels, 0, art.width, 0, 0, art.width, art.height)
+                    seen += pixels.contentHashCode()
+                }
+            }
+        }
+        assertEquals(6, seen.size)
     }
 }

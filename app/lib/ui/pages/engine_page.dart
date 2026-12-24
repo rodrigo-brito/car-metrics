@@ -47,7 +47,7 @@ class EnginePage extends StatelessWidget {
         ),
       ],
       right: [
-        const Divider(color: Palette.line),
+        Divider(color: Palette.line),
         Row(
           children: [
             Expanded(child: KeyValue(tr.o2s1, '${fmt(d.o2s1V, 2)} V')),
@@ -66,14 +66,14 @@ class EnginePage extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         O2Sparkline(history: controller.o2History, index: controller.o2Index),
-        const Divider(color: Palette.line),
+        Divider(color: Palette.line),
         TrimRow(label: tr.trimShort, pct: d.stftPct),
         TrimRow(label: tr.trimLong, pct: d.ltftPct),
         Padding(
           padding: const EdgeInsets.only(top: 4),
           child: Text(
             tr.flexHint,
-            style: const TextStyle(color: Palette.muted, fontSize: 12),
+            style: TextStyle(color: Palette.muted, fontSize: 12),
           ),
         ),
       ],

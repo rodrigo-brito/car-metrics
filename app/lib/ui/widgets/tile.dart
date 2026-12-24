@@ -57,12 +57,14 @@ class ValueTile extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: Palette.panel,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(painelTheme.value.radius),
       ),
-      child: Row(
+      // filete ao lado no clássico, em cima nos esportivos
+      child: Flex(
+        direction: painelTheme.value.isClassic ? Axis.horizontal : Axis.vertical,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(width: 4, color: accent),
+          Container(width: 4, height: 3, color: accent),
           Expanded(
             // card muito baixo (janela pequena, fonte grande): reduz o conteúdo em vez de estourar
             child: MinHeightFit(
@@ -87,6 +89,7 @@ class ValueTile extends StatelessWidget {
                               style: TextStyle(
                                 color: Palette.txt,
                                 fontSize: big,
+                                fontStyle: painelTheme.value.numberStyle,
                                 fontWeight: FontWeight.w700,
                                 height: 1,
                               ),
@@ -134,13 +137,13 @@ class LoadCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: Palette.panel,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(painelTheme.value.radius),
       ),
       child: IntrinsicHeight(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(width: 4, color: Palette.line),
+            if (painelTheme.value.isClassic) Container(width: 4, color: Palette.line),
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
@@ -166,9 +169,9 @@ class LoadCard extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Flexible(child: OneLine(label, style: const TextStyle(color: Palette.muted, fontSize: 13))),
+            Flexible(child: OneLine(label, style: TextStyle(color: Palette.muted, fontSize: 13))),
             const SizedBox(width: 8),
-            Text('${fmt(p, 0)}%', maxLines: 1, style: const TextStyle(color: Palette.txt, fontSize: 14)),
+            Text('${fmt(p, 0)}%', maxLines: 1, style: TextStyle(color: Palette.txt, fontSize: 14)),
           ],
         ),
         const SizedBox(height: 4),

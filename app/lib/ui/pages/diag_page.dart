@@ -39,7 +39,7 @@ class DiagPage extends StatelessWidget {
           _DtcChips(codes: d.dtcs),
       ],
       right: [
-        const Divider(color: Palette.line),
+        Divider(color: Palette.line),
         InfoLine(tr.vehicle, d.vin.isEmpty ? '--' : d.vin),
         InfoLine(tr.standard, d.obdStd.isEmpty ? '--' : d.obdStd),
         InfoLine(tr.protocol, src == null || src.protocol.isEmpty ? '--' : src.protocol),
@@ -94,7 +94,7 @@ class DiagPage extends StatelessWidget {
         const SizedBox(height: 8),
         Text(
           tr.clearHint,
-          style: const TextStyle(color: Palette.muted, fontSize: 12),
+          style: TextStyle(color: Palette.muted, fontSize: 12),
         ),
       ],
     );
@@ -137,7 +137,7 @@ class _DtcChips extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(width: 108, child: OneLine(tr.codes, style: const TextStyle(color: Palette.muted, fontSize: 14))),
+          SizedBox(width: 108, child: OneLine(tr.codes, style: TextStyle(color: Palette.muted, fontSize: 14))),
           Expanded(
             child: Wrap(
               spacing: 6,

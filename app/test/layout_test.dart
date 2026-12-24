@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:painel_tr4/app/vehicle_controller.dart';
 import 'package:painel_tr4/l10n/strings.dart';
 import 'package:painel_tr4/ui/pages/dashboard_screen.dart';
+import 'package:painel_tr4/ui/theme.dart';
 
 /// Janelas que o painel precisa aguentar sem estourar e sem rolagem: celular nas duas
 /// orientações, tablet inteiro e em tela dividida (metade, um terço, faixa baixa).
@@ -51,7 +52,26 @@ VehicleController _filled() {
 }
 
 void main() {
-  tearDown(() => debugStrings = Strings.pt);
+  tearDown(() {
+    debugStrings = Strings.pt;
+    painelTheme.value = PainelTheme.classic;
+  });
+  for (final t in PainelTheme.all.skip(1)) {
+    for (final w in _windows) {
+      testWidgets('tema ${t.id} ${w.width.toInt()}x${w.height.toInt()}: sem estouro', (tester) async {
+        painelTheme.value = t;
+        tester.view.physicalSize = w * 2;
+        tester.view.devicePixelRatio = 2;
+        tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+        addTearDown(tester.view.reset);
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        final c = _filled();
+        addTearDown(c.dispose);
+        await tester.pumpWidget(MaterialApp(theme: buildTheme(), home: DashboardScreen(controller: c)));
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
   for (final (lang, scale) in [
     for (final l in Strings.all)
       for (final s in [1.0, 1.3, 2.0]) (l, s)

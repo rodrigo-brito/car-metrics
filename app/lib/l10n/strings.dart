@@ -12,6 +12,12 @@ Strings? debugStrings;
 class Strings {
   const Strings({
     required this.code,
+    required this.themeTitle,
+    required this.themeHint,
+    required this.themeClassic,
+    required this.themeTrack,
+    required this.themeFormula,
+    required this.themeRetro,
     required this.pageDrive,
     required this.pageEngine,
     required this.pageDiag,
@@ -171,6 +177,12 @@ class Strings {
   final String code;
 
   // telas
+  final String themeTitle;
+  final String themeHint;
+  final String themeClassic;
+  final String themeTrack;
+  final String themeFormula;
+  final String themeRetro;
   final String pageDrive;
   final String pageEngine;
   final String pageDiag;
@@ -336,6 +348,12 @@ class Strings {
 
   static const pt = Strings(
     code: 'pt',
+    themeTitle: 'Tema do painel',
+    themeHint: 'Vale no celular e no Android Auto.',
+    themeClassic: 'Clássico',
+    themeTrack: 'Pista',
+    themeFormula: 'Fórmula',
+    themeRetro: 'Retrô',
     pageDrive: 'DIRIGIR',
     pageEngine: 'MOTOR',
     pageDiag: 'DIAGNÓSTICO',
@@ -482,6 +500,12 @@ class Strings {
 
   static const en = Strings(
     code: 'en',
+    themeTitle: 'Dashboard theme',
+    themeHint: 'Applies to the phone and Android Auto.',
+    themeClassic: 'Classic',
+    themeTrack: 'Track',
+    themeFormula: 'Formula',
+    themeRetro: 'Retro',
     pageDrive: 'DRIVE',
     pageEngine: 'ENGINE',
     pageDiag: 'DIAGNOSTICS',
@@ -628,6 +652,12 @@ class Strings {
 
   static const es = Strings(
     code: 'es',
+    themeTitle: 'Tema del panel',
+    themeHint: 'Se aplica en el teléfono y en Android Auto.',
+    themeClassic: 'Clásico',
+    themeTrack: 'Pista',
+    themeFormula: 'Fórmula',
+    themeRetro: 'Retro',
     pageDrive: 'CONDUCIR',
     pageEngine: 'MOTOR',
     pageDiag: 'DIAGNÓSTICO',

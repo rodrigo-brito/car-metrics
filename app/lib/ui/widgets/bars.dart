@@ -25,7 +25,7 @@ class HBar extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            const ColoredBox(color: Palette.line),
+            ColoredBox(color: Palette.line),
             if (p != null)
               Align(
                 alignment: Alignment.centerLeft,
@@ -56,7 +56,7 @@ class BarRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: _scaledRow(Row(
         children: [
-          _Fixed(96, child: OneLine(label, style: const TextStyle(color: Palette.muted, fontSize: 14))),
+          _Fixed(96, child: OneLine(label, style: TextStyle(color: Palette.muted, fontSize: 14))),
           const SizedBox(width: 8),
           Expanded(child: HBar(pct: pct, color: color, height: 8)),
           _Fixed(
@@ -64,7 +64,7 @@ class BarRow extends StatelessWidget {
             child: OneLine(
               text,
               alignment: Alignment.centerRight,
-              style: const TextStyle(color: Palette.txt, fontSize: 14),
+              style: TextStyle(color: Palette.txt, fontSize: 14),
             ),
           ),
         ],
@@ -85,7 +85,7 @@ class TrimRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: _scaledRow(Row(
         children: [
-          _Fixed(96, child: OneLine(label, style: const TextStyle(color: Palette.muted, fontSize: 14))),
+          _Fixed(96, child: OneLine(label, style: TextStyle(color: Palette.muted, fontSize: 14))),
           const SizedBox(width: 8),
           Expanded(
             child: SizedBox(
@@ -129,7 +129,7 @@ class TrimRow extends StatelessWidget {
                         top: 0,
                         width: 1,
                         height: 14,
-                        child: const ColoredBox(color: Palette.muted),
+                        child: ColoredBox(color: Palette.muted),
                       ),
                     ],
                   );
@@ -142,7 +142,7 @@ class TrimRow extends StatelessWidget {
             child: OneLine(
               '${fmtSigned(pct, 1)}%',
               alignment: Alignment.centerRight,
-              style: const TextStyle(color: Palette.txt, fontSize: 14),
+              style: TextStyle(color: Palette.txt, fontSize: 14),
             ),
           ),
         ],
@@ -153,10 +153,10 @@ class TrimRow extends StatelessWidget {
 
 /// "chave  valor" em linha, para a página do motor.
 class KeyValue extends StatelessWidget {
-  const KeyValue(this.k, this.v, {super.key, this.color = Palette.txt});
+  KeyValue(this.k, this.v, {super.key, this.color});
   final String k;
   final String v;
-  final Color color;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -169,9 +169,9 @@ class KeyValue extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(k, maxLines: 1, style: const TextStyle(color: Palette.muted, fontSize: 14)),
+            Text(k, maxLines: 1, style: TextStyle(color: Palette.muted, fontSize: 14)),
             const SizedBox(width: 8),
-            Text(v, maxLines: 1, style: TextStyle(color: color, fontSize: 15, fontWeight: FontWeight.w600)),
+            Text(v, maxLines: 1, style: TextStyle(color: color ?? Palette.txt, fontSize: 15, fontWeight: FontWeight.w600)),
           ],
         ),
       ),
@@ -181,10 +181,10 @@ class KeyValue extends StatelessWidget {
 
 /// Linha "chave | valor" da página de diagnóstico.
 class InfoLine extends StatelessWidget {
-  const InfoLine(this.k, this.v, {super.key, this.color = Palette.txt, this.wrap = false});
+  InfoLine(this.k, this.v, {super.key, this.color, this.wrap = false});
   final String k;
   final String v;
-  final Color color;
+  final Color? color;
 
   /// true = o valor pode ocupar várias linhas (mensagens de erro); false = uma linha só,
   /// encolhendo se faltar largura (VIN, protocolo).
@@ -197,11 +197,11 @@ class InfoLine extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(width: 108, child: OneLine(k, style: const TextStyle(color: Palette.muted, fontSize: 14))),
+          SizedBox(width: 108, child: OneLine(k, style: TextStyle(color: Palette.muted, fontSize: 14))),
           Expanded(
             child: wrap
-                ? Text(v, style: TextStyle(color: color, fontSize: 14))
-                : OneLine(v, style: TextStyle(color: color, fontSize: 14)),
+                ? Text(v, style: TextStyle(color: color ?? Palette.txt, fontSize: 14))
+                : OneLine(v, style: TextStyle(color: color ?? Palette.txt, fontSize: 14)),
           ),
         ],
       ),

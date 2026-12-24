@@ -3,6 +3,8 @@ import '../app/vehicle_controller.dart';
 import '../data/vehicle_data.dart';
 import '../ui/format.dart';
 import '../ui/levels.dart';
+import '../ui/theme.dart';
+import '../ui/widgets/sport_dials.dart';
 
 /// O que falta para a tela do carro ter dados. O texto aparece na aba Status.
 enum CarIssue {
@@ -62,15 +64,26 @@ Map<String, Object?> carSnapshot(VehicleController c, {CarIssue issue = CarIssue
   final loadItem =
       item(tr.carLoad, fmt(load, 0), '%', load == null ? Level.muted : Level.accent, pct: part(load, 0, 100));
   final alert = c.alert;
+  final theme = painelTheme.value;
   return {
+    'theme': {
+      'id': theme.id,
+      'bg': theme.bg.toARGB32(),
+      'track': theme.line.toARGB32(),
+      'txt': theme.txt.toARGB32(),
+      'muted': theme.muted.toARGB32(),
+      'accent': theme.accent.toARGB32(),
+      'italic': theme.italic,
+    },
     'needsSetup': issue == CarIssue.noAdapter || issue == CarIssue.noPermission,
     'alert': alert == null ? null : '${alert.title}: ${alert.value}',
     // velocímetro com arco de rpm, como o SpeedGauge
     'gauge': {
       'speed': fmt(speed, 0),
+      'speedPart': ((speed ?? 0).roundToDouble() / dialMaxSpeed).clamp(0.0, 1.0),
       // de 50 em 50: o último dígito só tremeria
       'rpm': rpm == null ? '--' : '${(rpm / 50).round() * 50}',
-      'rpmPart': ((rpm ?? 0) / 7000).clamp(0.0, 1.0),
+      'rpmPart': ((rpm ?? 0) / dialMaxRpm).clamp(0.0, 1.0),
       'rpmHigh': (rpm ?? 0) > 5500,
     },
     'drive': [
