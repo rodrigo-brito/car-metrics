@@ -50,6 +50,9 @@ class CellGeometry {
   final double _stepX;
   final double _stepY;
 
+  /// Quantas células inteiras cabem num arrasto de [d], arredondando para a mais próxima.
+  (int, int) cellsIn(Offset d) => ((d.dx / _stepX).round(), (d.dy / _stepY).round());
+
   Rect rectOf(Block b) => rectAt(b.col, b.row, b.cols, b.rows);
 
   Rect rectAt(int col, int row, int cols, int rows) =>

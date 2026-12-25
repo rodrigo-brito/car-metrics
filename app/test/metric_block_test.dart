@@ -186,6 +186,13 @@ void main() {
     tester.view.physicalSize = const Size(390, 800) * 1.5;
     final editor = MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: EditorPage(controller: c));
     await _shoot(tester, editor, '$previewDir/editor.png');
+    final g = await tester.startGesture(tester.getCenter(find.byKey(const ValueKey('bloco 3'))));
+    await tester.pump(const Duration(milliseconds: 600));
+    await g.moveBy(const Offset(175, 95));
+    await tester.pump();
+    await _shoot(tester, editor, '$previewDir/editor_arrasto.png');
+    await g.cancel();
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('bloco 3')));
     await tester.pumpAndSettle();
     await _shoot(tester, editor, '$previewDir/editor_folha.png');

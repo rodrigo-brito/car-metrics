@@ -1,4 +1,8 @@
+import 'dart:math';
+
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../app/layout_prefs.dart';
 import '../../app/vehicle_controller.dart';
@@ -37,11 +41,26 @@ class EditorPage extends StatefulWidget {
   State<EditorPage> createState() => _EditorPageState();
 }
 
+/// Um bloco na mão da pessoa: [by] é quanto o dedo andou, já na escala da grade.
+class _Drag {
+  _Drag(this.index, {required this.resizing});
+  final int index;
+  final bool resizing;
+  Offset by = Offset.zero;
+
+  /// O bloco como ficaria se soltasse agora, e se isso é permitido.
+  Block? target;
+  Composition? result;
+  bool get stays => result == null;
+}
+
 class _EditorPageState extends State<EditorPage> {
   late final PanelDraft _draft = PanelDraft(painelLayout.value);
   late bool _locked = _c.editingLocked;
   PanelGrid? _grid;
   int? _selected;
+  _Drag? _drag;
+  Offset _handleFrom = Offset.zero;
 
   VehicleController get _c => widget.controller;
 
@@ -70,7 +89,10 @@ class _EditorPageState extends State<EditorPage> {
 
   void _onController() {
     if (_c.editingLocked == _locked) return;
-    setState(() => _locked = !_locked);
+    setState(() {
+      _locked = !_locked;
+      _drag = null;
+    });
     if (_locked) _closeSheets();
   }
 
@@ -84,6 +106,7 @@ class _EditorPageState extends State<EditorPage> {
   void _useGrid(PanelGrid grid) {
     if (grid == _grid) return;
     final turned = _grid != null;
+    _drag = null;
     _grid = _draft.grid = grid;
     _c.draft = _draft.composition.blocks;
     if (turned) {
@@ -125,6 +148,51 @@ class _EditorPageState extends State<EditorPage> {
     );
     if (mounted) setState(() => _selected = null);
   }
+
+  void _pickUp(int index, {bool resizing = false}) {
+    HapticFeedback.mediumImpact();
+    setState(() => _drag = _Drag(index, resizing: resizing));
+  }
+
+  void _dragTo(Offset by, CellGeometry cells) {
+    final d = _drag;
+    if (d == null) return; // bloqueou ou girou no meio do gesto
+    final c = _draft.composition;
+    final b = c.blocks[d.index];
+    final (dx, dy) = cells.cellsIn(by);
+    final Block target;
+    final Composition? result;
+    if (d.resizing) {
+      final f = b.format;
+      target = b.copyWith(
+        cols: (b.cols + dx).clamp(f.minCols, min(Block.maxSpan, c.grid.cols - b.col)),
+        rows: (b.rows + dy).clamp(f.minRows, min(Block.maxSpan, c.grid.rows - b.row)),
+      );
+      result = c.resize(d.index, target.cols, target.rows);
+    } else {
+      target = b.copyWith(
+        col: (b.col + dx).clamp(0, c.grid.cols - b.cols),
+        row: (b.row + dy).clamp(0, c.grid.rows - b.rows),
+      );
+      result = c.move(d.index, target.col, target.row);
+    }
+    if (d.target != null && target != d.target) HapticFeedback.selectionClick();
+    setState(() {
+      d
+        ..by = by
+        ..target = target
+        ..result = result;
+    });
+  }
+
+  void _drop() {
+    final d = _drag;
+    if (d == null) return;
+    setState(() => _drag = null);
+    if (_draft.apply(d.result)) HapticFeedback.lightImpact();
+  }
+
+  void _dropBack() => setState(() => _drag = null);
 
   Future<void> _add([(int, int)? at]) async {
     if (_draft.composition.emptyCells.isEmpty) return _say(tr.noRoom);
@@ -217,6 +285,7 @@ class _EditorPageState extends State<EditorPage> {
               style: TextStyle(color: Palette.txt, fontSize: 16, fontWeight: FontWeight.w700),
             ),
           ),
+          button(Icons.undo, tr.undo, _locked || !_draft.canUndo ? null : _draft.undo),
           button(Icons.restart_alt, tr.restore,
               _locked || (painelLayout.value == null && !_draft.isDirty) ? null : _restore),
           button(Icons.add, tr.addBlock, _locked ? null : _add),
@@ -273,7 +342,11 @@ class _EditorPageState extends State<EditorPage> {
   Widget _cells(CellGeometry cells) {
     final c = _draft.composition;
     final radius = BorderRadius.circular(painelTheme.value.radius);
+    final held = _drag?.index;
+    // o bloco na mão é desenhado por cima dos outros
+    final order = [for (var i = 0; i < c.blocks.length; i++) if (i != held) i, if (held != null) held];
     return Stack(
+      clipBehavior: Clip.none,
       children: [
         for (final (col, row) in c.emptyCells)
           Positioned.fromRect(
@@ -295,26 +368,79 @@ class _EditorPageState extends State<EditorPage> {
               ),
             ),
           ),
-        for (final (i, b) in c.blocks.indexed)
-          Positioned.fromRect(
-            rect: cells.rectOf(b),
-            child: MergeSemantics(
+        if (_drag?.target case final target?) _dropMark(cells, target),
+        for (final i in order) _blockAt(i, cells, radius),
+      ],
+    );
+  }
+
+  /// Onde o bloco vai ficar: verde se pode, vermelho se vai voltar.
+  Widget _dropMark(CellGeometry cells, Block target) {
+    final allowed = !_drag!.stays;
+    final color = allowed ? Palette.ok : Palette.bad;
+    return Positioned.fromRect(
+      key: ValueKey(allowed ? 'destino livre' : 'destino ocupado'),
+      rect: cells.rectOf(target),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.25),
+          border: Border.all(color: color, width: 2),
+          borderRadius: BorderRadius.circular(painelTheme.value.radius),
+        ),
+      ),
+    );
+  }
+
+  Widget _blockAt(int i, CellGeometry cells, BorderRadius radius) {
+    final b = _draft.composition.blocks[i];
+    final drag = _drag?.index == i ? _drag : null;
+    var rect = cells.rectOf(b);
+    if (drag != null) {
+      final cell = cells.rectAt(0, 0, 1, 1);
+      rect = drag.resizing
+          ? Rect.fromLTWH(rect.left, rect.top, max(cell.width, rect.width + drag.by.dx),
+              max(cell.height, rect.height + drag.by.dy))
+          : rect.shift(drag.by);
+    }
+    final marked = drag != null || i == _selected;
+    return AnimatedPositioned.fromRect(
+      // com a orientação na chave, girar não faz os blocos voarem de uma grade para a outra
+      key: ValueKey(('lugar', _grid, i)),
+      duration: drag != null || MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 180),
+      curve: Curves.easeOut,
+      rect: rect,
+      child: Opacity(
+        opacity: drag != null ? 0.8 : 1,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            MergeSemantics(
               child: Stack(
                 fit: StackFit.expand,
                 children: [
                   MetricBlock(metric: b.metric!, format: b.format, controller: _c),
-                  Material(
-                    type: MaterialType.transparency,
-                    child: InkWell(
-                      key: ValueKey('bloco $i'),
-                      borderRadius: radius,
-                      onTap: () => _edit(i),
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          borderRadius: radius,
-                          border: Border.all(
-                            color: i == _selected ? Palette.accent : Palette.muted.withValues(alpha: 0.5),
-                            width: i == _selected ? 2.5 : 1,
+                  GestureDetector(
+                    excludeFromSemantics: true, // o leitor de tela move pelas setas da folha
+                    onLongPressStart: (_) => _pickUp(i),
+                    // localOffset já vem na escala da grade, mesmo no tablet ampliado
+                    onLongPressMoveUpdate: (e) => _dragTo(e.localOffsetFromOrigin, cells),
+                    onLongPressEnd: (_) => _drop(),
+                    onLongPressCancel: _dropBack,
+                    child: Material(
+                      type: MaterialType.transparency,
+                      child: InkWell(
+                        key: ValueKey('bloco $i'),
+                        borderRadius: radius,
+                        onTap: () => _edit(i),
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            borderRadius: radius,
+                            border: Border.all(
+                              color: marked ? Palette.accent : Palette.muted.withValues(alpha: 0.5),
+                              width: marked ? 2.5 : 1,
+                            ),
                           ),
                         ),
                       ),
@@ -323,8 +449,52 @@ class _EditorPageState extends State<EditorPage> {
                 ],
               ),
             ),
-          ),
-      ],
+            Align(alignment: Alignment.bottomRight, child: _handle(i, cells)),
+          ],
+        ),
+      ),
     );
   }
+
+  /// A alça do canto: puxar muda o tamanho na hora, sem precisar segurar antes.
+  Widget _handle(int i, CellGeometry cells) {
+    return GestureDetector(
+      key: ValueKey('alça $i'),
+      behavior: HitTestBehavior.opaque,
+      excludeFromSemantics: true,
+      dragStartBehavior: DragStartBehavior.down,
+      onTap: () => _edit(i),
+      onPanStart: (e) {
+        _handleFrom = e.localPosition;
+        _pickUp(i, resizing: true);
+      },
+      onPanUpdate: (e) => _dragTo(e.localPosition - _handleFrom, cells),
+      onPanEnd: (_) => _drop(),
+      onPanCancel: _dropBack,
+      child: SizedBox.square(
+        dimension: 34,
+        child: CustomPaint(painter: _HandlePainter(Palette.accent)),
+      ),
+    );
+  }
+}
+
+/// Dois riscos no canto, como a alça de uma janela.
+class _HandlePainter extends CustomPainter {
+  _HandlePainter(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..color = color
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round;
+    for (final d in [8.0, 14.0]) {
+      canvas.drawLine(Offset(size.width - d - 5, size.height - 5), Offset(size.width - 5, size.height - d - 5), p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_HandlePainter old) => old.color != color;
 }

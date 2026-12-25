@@ -163,6 +163,7 @@ class Strings {
     required this.carTrimLong,
     required this.carAndMore,
     required this.done,
+    required this.undo,
     required this.editPanel,
     required this.editHint,
     required this.editStopped,
@@ -383,6 +384,7 @@ class Strings {
 
   // compositor: por id da métrica e por grupo; `catalog_test.dart` cobra que não falte nenhum
   final String done;
+  final String undo;
   final String editPanel;
   final String editHint;
   final String editStopped;
@@ -567,8 +569,9 @@ class Strings {
     carTrimLong: 'Trim longo',
     carAndMore: 'e mais {n}',
     done: 'Concluir',
+    undo: 'Desfazer',
     editPanel: 'Montar painel',
-    editHint: 'Toque num bloco para mudar ou em + para incluir',
+    editHint: 'Toque para mudar, segure para arrastar',
     editStopped: 'Pare o carro para montar o painel.',
     addBlock: 'Incluir bloco',
     removeBlock: 'Remover',
@@ -752,8 +755,9 @@ class Strings {
     carTrimLong: 'Long trim',
     carAndMore: 'and {n} more',
     done: 'Done',
+    undo: 'Undo',
     editPanel: 'Edit dashboard',
-    editHint: 'Tap a block to change it, or + to add one',
+    editHint: 'Tap to change, hold to drag',
     editStopped: 'Stop the car to edit the dashboard.',
     addBlock: 'Add block',
     removeBlock: 'Remove',
@@ -937,8 +941,9 @@ class Strings {
     carTrimLong: 'Ajuste largo',
     carAndMore: 'y {n} más',
     done: 'Listo',
+    undo: 'Deshacer',
     editPanel: 'Armar panel',
-    editHint: 'Toca un bloque para cambiarlo o + para agregar',
+    editHint: 'Toca para cambiar, mantén para arrastrar',
     editStopped: 'Detén el auto para armar el panel.',
     addBlock: 'Agregar bloque',
     removeBlock: 'Quitar',

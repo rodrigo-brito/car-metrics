@@ -17,6 +17,10 @@ class PanelDraft extends ChangeNotifier {
   /// Só as orientações editadas. Aqui uma composição pode ficar vazia; no [PanelLayout], não.
   final Map<PanelGrid, Composition> _own;
 
+  /// O que havia antes de cada mudança, por orientação: desfazer nunca mexe na que não está na
+  /// tela. `null` = ainda derivada da outra.
+  final Map<PanelGrid, List<Composition?>> _past = {for (final g in PanelGrid.values) g: []};
+
   /// Orientação na tela. Mudar não avisa ninguém: quem muda é a própria tela, ao se desenhar.
   PanelGrid grid = PanelGrid.portrait;
 
@@ -32,8 +36,18 @@ class PanelDraft extends ChangeNotifier {
   /// [next] nulo = operação não permitida: fica como está.
   bool apply(Composition? next) {
     if (next == null || next == composition) return false;
+    _past[next.grid]!.add(_own[next.grid]);
     _own[next.grid] = next;
     notifyListeners();
     return true;
+  }
+
+  bool get canUndo => _past[grid]!.isNotEmpty;
+
+  void undo() {
+    if (!canUndo) return;
+    final before = _past[grid]!.removeLast();
+    before == null ? _own.remove(grid) : _own[grid] = before;
+    notifyListeners();
   }
 }
