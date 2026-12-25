@@ -6,6 +6,7 @@ import '../app/device_prefs.dart';
 import '../l10n/strings.dart';
 import '../app/vehicle_controller.dart';
 import '../data/vehicle_data.dart';
+import '../layout/panel_layout.dart';
 import '../obd/ble_link.dart';
 import '../obd/ble_scanner.dart';
 import '../obd/elm_source.dart';
@@ -97,7 +98,9 @@ class CarBridge {
 
   void _start() {
     if (carOn) return;
-    controller.carActive = true;
+    controller
+      ..carActive = true
+      ..carDriveMetrics = carDriveSelection(painelLayout.value, controller.supportedPids);
     _pushTimer = Timer.periodic(pushEvery, (_) => _push());
     _retryTimer = Timer.periodic(retryEvery, (_) => _retry());
     unawaited(_connect());

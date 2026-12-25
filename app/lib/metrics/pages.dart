@@ -5,6 +5,8 @@ const drivePageMetrics = [
   'speed', 'rpm', 'consumption', 'avgKmPerL', 'coolant', 'battery', 'load', 'throttle', //
   'tripDistance', 'tripFuel', 'fuelLph', 'maxSpeed',
 ];
+/// Aba Dirigir do Android Auto, ao lado do velocímetro.
+const carDriveMetrics = ['consumption', 'avgKmPerL', 'coolant', 'battery', 'load', 'throttle', 'intake'];
 const enginePageMetrics = [
   'load', 'throttle', 'map', 'intake', 'timing', 'fuelLoop', 'o2s1', 'o2s2', 'trimShort', 'trimLong', //
 ];

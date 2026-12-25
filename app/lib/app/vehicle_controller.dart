@@ -12,6 +12,7 @@ import '../layout/panel_layout.dart';
 import '../metrics/catalog.dart';
 import '../metrics/history.dart';
 import '../metrics/pages.dart';
+import '../metrics/pages.dart' as pages show carDriveMetrics;
 import '../obd/obd_source.dart';
 import '../ui/format.dart';
 
@@ -145,9 +146,12 @@ class VehicleController extends ChangeNotifier {
   /// A tela do Android Auto está aberta. Ela mostra Dirigir e Motor, seja qual for a página no celular.
   bool carActive = false;
 
+  /// Métricas da aba Dirigir do carro. Só mudam quando o carro conecta (`carSnapshot` diz por quê).
+  List<String> carDriveMetrics = pages.carDriveMetrics;
+
   Set<int> _wanted() => pidsFor([
         if (_page == 0) ...driveMetrics,
-        if (carActive) ...drivePageMetrics,
+        if (carActive) ...carDriveMetrics,
         if (_page == 1 || carActive) ...enginePageMetrics,
         if (_page == 2) ...diagPageMetrics,
         if (browsing) ...metricCatalog.map((m) => m.id),

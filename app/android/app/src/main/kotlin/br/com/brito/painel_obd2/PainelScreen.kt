@@ -117,27 +117,28 @@ class PainelScreen(carContext: CarContext) : Screen(carContext) {
     private fun driveBlocks(s: Map<*, *>): SectionedItemTemplate {
         val items = items(s, DRIVE)
         if (!shortScreen) {
-            // borboleta e admissão completam a segunda linha
-            val extra = if (fourPerRow) items(s, ENGINE).subList(1, 3) else emptyList()
-            return blocks(listOf(Block(gaugeIcon(s))) + (items + extra).map { Block(bigDial(it)) })
+            // com o velocímetro, duas linhas cheias
+            val shown = items.take(if (fourPerRow) 7 else 5)
+            return blocks(listOf(Block(gaugeIcon(s))) + shown.map { Block(bigDial(it)) })
         }
-        val (use, avg, coolant, battery, load) = items
+        // os nomes são da ordem: a pessoa escolhe as métricas no celular
+        val (first, second, third, fourth, fifth) = items
         if (onlyThree) {
             return blocks(
                 listOf(
-                    withText(gaugeIcon(s), battery),
-                    withText(bigDial(use), avg),
-                    withText(bigDial(coolant), load),
+                    withText(gaugeIcon(s), fourth),
+                    withText(bigDial(first), second),
+                    withText(bigDial(third), fifth),
                 ),
             )
         }
         val mil = items(s, STATUS)[1]
         return blocks(
             listOf(
-                withText(gaugeIcon(s), load),
-                withText(bigDial(use), avg),
-                withText(bigDial(coolant), items(s, ENGINE)[2]),
-                Block(bigDial(battery), mil["title"] as String, mil["text"] as String),
+                withText(gaugeIcon(s), fifth),
+                withText(bigDial(first), second),
+                withText(bigDial(third), items[6]),
+                Block(bigDial(fourth), mil["title"] as String, mil["text"] as String),
             ),
         )
     }
@@ -146,7 +147,7 @@ class PainelScreen(carContext: CarContext) : Screen(carContext) {
         val items = items(s, ENGINE)
         if (!shortScreen) {
             // motor e bateria completam a segunda linha
-            val extra = if (fourPerRow) items(s, DRIVE).subList(2, 4) else emptyList()
+            val extra = if (fourPerRow) items(s, "engineExtra") else emptyList()
             return blocks((items + extra).map { Block(bigDial(it)) })
         }
         val (load, throttle, intake, map) = items
