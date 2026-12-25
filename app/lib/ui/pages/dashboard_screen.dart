@@ -11,6 +11,7 @@ import '../widgets/screen_scale.dart';
 import '../widgets/status_bar.dart';
 import 'diag_page.dart';
 import 'drive_page.dart';
+import 'editor_page.dart';
 import 'engine_page.dart';
 import 'incline_page.dart';
 import 'panel_page.dart';
@@ -80,6 +81,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   final status = StatusBar(
                     controller: c,
                     pageName: landscape ? '' : DashboardScreen.pageNames[c.page],
+                    onEdit: c.page == 0 ? () => EditorPage.open(context, c) : null,
                     onDisconnect: () => Navigator.of(context).maybePop(),
                   );
                   final pages = PageView(
@@ -87,7 +89,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     controller: _pc,
                     onPageChanged: c.goToPage,
                     children: [
-                      layout == null ? DrivePage(controller: c) : PanelPage(controller: c, layout: layout),
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque, // também entre os blocos
+                        onLongPress: () => EditorPage.open(context, c),
+                        child: layout == null ? DrivePage(controller: c) : PanelPage(controller: c, layout: layout),
+                      ),
                       EnginePage(controller: c),
                       DiagPage(controller: c),
                       const InclinePage(),

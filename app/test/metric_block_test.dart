@@ -14,6 +14,7 @@ import 'package:painel_tr4/metrics/history.dart';
 import 'package:painel_tr4/obd/mock_source.dart';
 import 'package:painel_tr4/obd/pids.dart';
 import 'package:painel_tr4/ui/pages/dashboard_screen.dart';
+import 'package:painel_tr4/ui/pages/editor_page.dart';
 import 'package:painel_tr4/ui/theme.dart';
 import 'package:painel_tr4/ui/widgets/metric_block.dart';
 
@@ -180,6 +181,14 @@ void main() {
       final app = MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: DashboardScreen(controller: c));
       await _shoot(tester, app, '$previewDir/painel_$name.png');
     }
+    painelLayout.value = PanelLayout(portrait: initialComposition.remove(10).remove(6));
+    c.data.speedKmh = 0; // andando, o editor bloqueia
+    tester.view.physicalSize = const Size(390, 800) * 1.5;
+    final editor = MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: EditorPage(controller: c));
+    await _shoot(tester, editor, '$previewDir/editor.png');
+    await tester.tap(find.byKey(const ValueKey('bloco 3')));
+    await tester.pumpAndSettle();
+    await _shoot(tester, editor, '$previewDir/editor_folha.png');
   });
 
   testWidgets('prévia dos formatos em todos os temas', skip: previewDir.isEmpty, (tester) async {
@@ -242,7 +251,7 @@ void main() {
 
 /// Desenha [app] e grava o PNG.
 Future<void> _shoot(WidgetTester tester, Widget app, String path) async {
-  final key = GlobalKey();
+  const key = GlobalObjectKey('foto');
   await tester.pumpWidget(RepaintBoundary(key: key, child: app));
   await tester.runAsync(() async {
     final img = await (key.currentContext!.findRenderObject()! as RenderRepaintBoundary).toImage(pixelRatio: 1.5);
@@ -263,6 +272,7 @@ Future<void> _loadFonts() async {
     await l.load();
   }
 
+  await load('MaterialIcons', ['MaterialIcons-Regular.otf']);
   await load('Roboto', ['Roboto-Regular.ttf', 'Roboto-Bold.ttf']);
   await load('sans-serif-condensed', ['RobotoCondensed-Regular.ttf', 'RobotoCondensed-Bold.ttf']);
 }

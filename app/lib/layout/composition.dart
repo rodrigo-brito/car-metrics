@@ -81,6 +81,17 @@ class Composition {
     return swapped.isValid ? swapped : null;
   }
 
+  /// Anda na direção dada até o primeiro lugar permitido. Numa grade cheia, um passo só quase
+  /// nunca serve: um bloco de duas colunas precisa andar duas para trocar com o vizinho.
+  Composition? nudge(int i, int dx, int dy) {
+    final b = blocks[i];
+    for (var k = 1; k <= max(grid.cols, grid.rows); k++) {
+      final next = move(i, b.col + dx * k, b.row + dy * k);
+      if (next != null) return next;
+    }
+    return null;
+  }
+
   /// O canto de cima à esquerda fica parado.
   Composition? resize(int i, int cols, int rows) => _ifFits(i, blocks[i].copyWith(cols: cols, rows: rows));
 

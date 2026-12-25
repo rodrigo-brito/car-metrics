@@ -103,6 +103,17 @@ void main() {
     });
   });
 
+  test('seta: anda até o primeiro lugar permitido, mesmo com a grade cheia', () {
+    // consumo e média, 2×1 lado a lado: um passo só cruzaria os dois
+    final r = initialComposition.nudge(1, 1, 0)!;
+    expect((r.blocks[1].col, r.blocks[2].col), (2, 0));
+    expect(r.isValid, isTrue);
+    expect(initialComposition.nudge(1, -1, 0), isNull, reason: 'já está na borda');
+    expect(initialComposition.nudge(0, 0, 1), isNull, reason: 'o velocímetro não tem com quem trocar');
+    final free = _portrait(const [Block('load', _n, 0, 0, 1, 1)]);
+    expect(free.nudge(0, 0, 1)!.blocks.single.row, 1);
+  });
+
   test('redimensionar respeita mínimo, máximo, borda e vizinhos', () {
     final c = _portrait(const [Block('load', BlockFormat.arc, 0, 0, 2, 2), Block('rpm', _n, 3, 0, 1, 1)]);
     expect(c.resize(0, 3, 4)!.blocks[0], const Block('load', BlockFormat.arc, 0, 0, 3, 4));

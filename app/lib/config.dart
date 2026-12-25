@@ -33,3 +33,6 @@ const inclineRollWarn = 15.0;
 const inclineRollDanger = 25.0;
 const inclinePitchWarn = 20.0;
 const inclinePitchDanger = 30.0;
+
+/// Acima desta velocidade o editor do painel fica bloqueado.
+const double editMaxKmh = 5;

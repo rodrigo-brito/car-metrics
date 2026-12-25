@@ -10,12 +10,15 @@ import '../theme.dart';
 /// Barra de status do topo, comum às três páginas: ponto de estado, nome da página,
 /// fonte/estado, selo INJEÇÃO quando a luz está acesa e tempo de viagem.
 class StatusBar extends StatelessWidget {
-  const StatusBar({super.key, required this.controller, required this.pageName, this.onDisconnect});
+  const StatusBar({super.key, required this.controller, required this.pageName, this.onDisconnect, this.onEdit});
   final VehicleController controller;
 
   /// Vazio em paisagem, onde a aba ativa já mostra o nome da página.
   final String pageName;
   final VoidCallback? onDisconnect;
+
+  /// Só na página que se pode montar.
+  final VoidCallback? onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -98,6 +101,15 @@ class StatusBar extends StatelessWidget {
               ),
             ),
           ),
+          if (onEdit != null)
+            IconButton(
+              onPressed: onEdit,
+              tooltip: tr.editPanel,
+              padding: EdgeInsets.zero,
+              visualDensity: VisualDensity.compact,
+              constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+              icon: Icon(Icons.edit_outlined, color: Palette.muted, size: 20),
+            ),
           IconButton(
             onPressed: () => ThemePage.open(context),
             tooltip: tr.themeTitle,

@@ -99,8 +99,21 @@ class VehicleController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Blocos que o editor está mostrando, no lugar dos salvos; `null` = editor fechado.
+  List<Block>? _draft;
+  set draft(List<Block>? blocks) {
+    _draft = blocks;
+    _readLayout();
+  }
+
+  /// A lista de métricas está aberta: lê tudo o que o carro tem, para mostrar os valores.
+  bool browsing = false;
+
+  /// Não se mexe no painel com o carro andando. A simulação anda sempre, então não conta.
+  bool get editingLocked => state != ObdState.mock && (data.speedKmh ?? 0) > editMaxKmh;
+
   void _readLayout() {
-    final blocks = painelLayout.value?.forGrid(_driveGrid).blocks;
+    final blocks = _draft ?? painelLayout.value?.forGrid(_driveGrid).blocks;
     _driveMetrics = blocks == null ? drivePageMetrics : [for (final b in blocks) b.metricId];
     keepHistoryOf({
       for (final b in blocks ?? const <Block>[])
@@ -137,6 +150,7 @@ class VehicleController extends ChangeNotifier {
         if (carActive) ...drivePageMetrics,
         if (_page == 1 || carActive) ...enginePageMetrics,
         if (_page == 2) ...diagPageMetrics,
+        if (browsing) ...metricCatalog.map((m) => m.id),
       ], supportedPids);
 
   int _page = 0;

@@ -50,6 +50,8 @@ class CellGeometry {
   final double _stepX;
   final double _stepY;
 
-  Rect rectOf(Block b) =>
-      Rect.fromLTWH(b.col * _stepX, b.row * _stepY, b.cols * _stepX - gap, b.rows * _stepY - gap);
+  Rect rectOf(Block b) => rectAt(b.col, b.row, b.cols, b.rows);
+
+  Rect rectAt(int col, int row, int cols, int rows) =>
+      Rect.fromLTWH(col * _stepX, row * _stepY, cols * _stepX - gap, rows * _stepY - gap);
 }
