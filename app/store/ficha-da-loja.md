@@ -64,6 +64,12 @@ Adaptador OBD2 ELM327 com Bluetooth Low Energy (BLE), como os da KONNWEI. Adapta
 Os dados disponíveis variam conforme o carro. Não mexa no celular enquanto dirige.
 ```
 
+## Vídeo
+
+```
+https://www.youtube.com/watch?v=Qo54B-Mwhpw
+```
+
 ## Notas da versão (500)
 
 ```
