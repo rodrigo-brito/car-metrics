@@ -54,7 +54,7 @@ class Reading {
 /// Um valor que o painel sabe mostrar. O [id] é gravado nas preferências: depois de publicado,
 /// nunca muda de nome.
 class Metric {
-  const Metric(this.id, this.group, this._read, {this.isText = false});
+  const Metric(this.id, this.group, this._read, {this.isText = false, this.needs = const [], this.uses = const []});
 
   /// Métrica numérica comum, de unidade e faixa fixas.
   Metric.number(
@@ -66,7 +66,9 @@ class Metric {
     required double hi,
     int decimals = 0,
     Level Function(double? v) level = plainLevel,
-  }) : this(id, group, (i) {
+    List<List<int>> needs = const [],
+    List<int> uses = const [],
+  }) : this(id, group, needs: needs, uses: uses, (i) {
           final v = value(i);
           return Reading(value: v, text: fmt(v, decimals), unit: unit, lo: lo, hi: hi, level: level(v));
         });
@@ -77,6 +79,17 @@ class Metric {
 
   /// Só aceita o formato de número (malha de combustível, tempo).
   final bool isText;
+
+  /// PIDs de que a métrica precisa. Cada item é uma lista de alternativas em ordem de preferência:
+  /// basta o carro ter uma delas. Vazio = não depende do carro (tensão do adaptador, tempo).
+  final List<List<int>> needs;
+
+  /// PIDs que melhoram o valor, mas não fazem falta.
+  final List<int> uses;
+
+  /// [supported] nulo = carro desconhecido: tudo pode ser escolhido.
+  bool availableWith(Set<int>? supported) =>
+      supported == null || needs.every((alternatives) => alternatives.any(supported.contains));
 
   /// Rótulo do bloco.
   String get short => tr.metrics[id]?.short ?? id;

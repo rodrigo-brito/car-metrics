@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../l10n/strings.dart';
 import '../config.dart';
@@ -37,6 +38,40 @@ class VehicleController extends ChangeNotifier {
   ObdSource? _source;
   ObdSource? get source => _source;
   ObdState get state => _source?.state ?? ObdState.idle;
+
+  static const _kPids = 'car_pids';
+  Set<int>? _lastCarPids;
+
+  /// PIDs do carro conectado ou, desconectado, os do último; `null` = nunca conectou.
+  Set<int>? get supportedPids => _source?.supportedPids ?? _lastCarPids;
+
+  Future<void> loadLastCar() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      final saved = p.getStringList(_kPids);
+      if (saved == null || _lastCarPids != null) return;
+      _lastCarPids = saved.map(int.tryParse).nonNulls.toSet();
+      notifyListeners();
+    } catch (_) {
+      // sem preferências: vale como carro desconhecido
+    }
+  }
+
+  void _rememberPids(ObdSource src) {
+    final pids = src.supportedPids;
+    if (src.state != ObdState.connected || pids == null || setEquals(pids, _lastCarPids)) return;
+    _lastCarPids = pids;
+    unawaited(_savePids(pids));
+  }
+
+  Future<void> _savePids(Set<int> pids) async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setStringList(_kPids, [for (final v in pids) '$v']);
+    } catch (_) {
+      // sem preferências: vale só até fechar o app
+    }
+  }
 
   int _page = 0;
   int get page => _page;
@@ -142,6 +177,7 @@ class VehicleController extends ChangeNotifier {
       await src.update(data);
       if (_source != src) return; // parou ou trocou de fonte durante a leitura
       if (src.state == ObdState.error) _scheduleReconnect(src);
+      _rememberPids(src);
       final now = _clock();
       deriveAndIntegrate(data, trip, now - _lastIntegrate);
       _lastIntegrate = now;

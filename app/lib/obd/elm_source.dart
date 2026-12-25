@@ -30,7 +30,10 @@ class ElmSource extends ObdSource {
   ObdState _state = ObdState.idle;
   String _err = '';
   String _protocol = '';
-  final List<int> _supported = [0, 0, 0];
+
+  /// Máscaras de 0100, 0120, ... 01A0, 32 PIDs cada.
+  final List<int> _supported = List.filled(6, 0);
+  Set<int>? _pids;
   int _lastFast = 0;
   int _lastSlow = 0;
   int _lastEcuTry = 0;
@@ -59,6 +62,8 @@ class ElmSource extends ObdSource {
   String get protocol => _protocol;
   @override
   int get signalDbm => _rssi;
+  @override
+  Set<int>? get supportedPids => _pids;
 
   void _setState(ObdState s) {
     _state = s;
@@ -250,13 +255,15 @@ class ElmSource extends ObdSource {
     _state = ObdState.idle;
   }
 
-  /// PIDs que a ECU declarou suportar (0100 / 0120 / 0140).
+  /// PIDs que a ECU declarou suportar (0100 / 0120 / ... / 01A0).
   bool has(int pid) =>
-      pid >= 1 && pid <= 0x60 && ((_supported[(pid - 1) ~/ 32] >> (31 - ((pid - 1) % 32))) & 1) == 1;
+      pid >= 1 && pid <= _lastPid && ((_supported[(pid - 1) ~/ 32] >> (31 - ((pid - 1) % 32))) & 1) == 1;
+
+  static const _lastPid = 0xC0;
 
   String get supportedList {
     final s = StringBuffer();
-    for (var p = 1; p <= 0x60; p++) {
+    for (var p = 1; p <= _lastPid; p++) {
       if (has(p)) s.write('${hex2(p)} ');
     }
     return s.toString().trim();
@@ -329,15 +336,17 @@ class ElmSource extends ObdSource {
       return false;
     }
     _err = '';
+    _supported.fillRange(0, _supported.length, 0);
     _parseSupported(r, 0x00, 0);
-    if (has(0x20)) {
-      r = await cmd('0120', timeoutMs: 3000);
-      _parseSupported(r, 0x20, 1);
+    // o último bit de cada bloco diz se existe o seguinte
+    for (var i = 1; i < _supported.length && has(i * 0x20); i++) {
+      r = await cmd('01${hex2(i * 0x20)}', timeoutMs: 3000);
+      _parseSupported(r, i * 0x20, i);
     }
-    if (has(0x40)) {
-      r = await cmd('0140', timeoutMs: 3000);
-      _parseSupported(r, 0x40, 2);
-    }
+    _pids = {
+      for (var p = 1; p <= _lastPid; p++)
+        if (p % 0x20 != 0 && has(p)) p,
+    };
     _protocol = await cmd('ATDPN');
     debugPrint('[obd] protocolo=$_protocol pids=$supportedList');
     return true;

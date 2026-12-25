@@ -31,6 +31,9 @@ class VehicleData {
   bool dtcsRead = false;
   int dtcsReadAt = 0;
 
+  /// PIDs que só o compositor usa, por número, já convertidos (ver `obd/pids.dart`).
+  final Map<int, double> extra = {};
+
   // derivados
   double? fuelLph; // consumo instantâneo em L/h
   double? kmPerL; // consumo instantâneo em km/L (null se parado)
@@ -43,6 +46,7 @@ class VehicleData {
     rpm = speedKmh = coolantC = intakeC = mafGs = loadPct = throttlePct = null;
     fuelPct = batteryV = mapKpa = timingDeg = stftPct = ltftPct = o2s1V = o2s2V = null;
     fuelLph = kmPerL = null;
+    extra.clear();
   }
 
   void reset() {
@@ -57,6 +61,7 @@ class VehicleData {
     dtcs = [];
     dtcsRead = false;
     dtcsReadAt = 0;
+    extra.clear();
     fuelLph = kmPerL = null;
     updatedAt = 0;
   }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
@@ -14,6 +16,7 @@ Future<void> main() async {
   await ThemePrefs.load(); // antes da primeira tela, para não piscar o tema padrão
   // fora da árvore de widgets: o Android Auto usa o mesmo controlador sem tela no celular
   final controller = VehicleController();
+  unawaited(controller.loadLastCar());
   CarBridge(controller).attach();
   // só em teste: --dart-define=SIMULAR=true preenche a tela do carro sem tocar no celular
   if (const bool.fromEnvironment('SIMULAR')) controller.start(MockSource());

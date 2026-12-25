@@ -60,6 +60,14 @@ Level coolantLevel(double? c) => c == null
             ? Level.accent
             : Level.ok;
 
+Level oilLevel(double? c) => c == null
+    ? Level.muted
+    : c > 130
+        ? Level.bad
+        : c < 70
+            ? Level.accent
+            : Level.ok;
+
 Level batteryLevel(double? v) => v == null
     ? Level.muted
     : (v < alertBatteryV || v > 15.0)

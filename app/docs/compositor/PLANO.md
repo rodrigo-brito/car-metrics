@@ -133,7 +133,7 @@ dependem da leitura.
 idiomas, faixa válida, `null` vira `--`) e outro confere que as métricas da Dirigir dão o mesmo texto
 e cor da página atual.
 
-### [ ] 2. PIDs novos
+### [x] 2. PIDs novos
 
 - As métricas da tabela "Novas" de METRICAS.md entram no catálogo. O valor bruto fica num mapa por
   PID em `VehicleData`, zerado em `reset()` e em `clearReadings()`.
@@ -253,3 +253,4 @@ só dá para conferir no carro: velocidade real de leitura e PIDs novos.
 
 - **Fase 0** (2026-12-25): análise limpa e **201 testes** verdes sobre `b67fdff` (1.3.0+7). Nenhum código mudou. Os testes nativos não rodaram aqui; ficam para a fase 9.
 - **Fase 1** (2026-12-25): catálogo com 26 métricas em `lib/metrics/`, 8 testes novos (209 no total). `metricById(id)!.read(data, trip, elapsedMs:)` devolve uma `Reading` (texto, unidade, faixa, nível, `part`). Para a fase 2: métrica nova = uma linha em `catalog.dart` e o nome nos três mapas de `lib/l10n/metric_names.dart`; o teste cobra os dois. `tripTime` precisa de `elapsedMs` (`controller.tripElapsedMs`). O retrato do carro ainda não usa o catálogo (fase 9).
+- **Fase 2** (2026-12-25): 28 métricas novas (54 no catálogo), 220 testes. Conversões em `lib/obd/pids.dart` (`extraPids[pid]!.decode(bytes)`), valores em `VehicleData.extra[pid]`. `Metric.needs` lista os PIDs exigidos, com alternativas em ordem de preferência; `Metric.uses`, os opcionais (`33` no `boost`); `availableWith(pids)` diz se o carro tem. `controller.supportedPids` vale também desconectado; a simulação declara tudo menos `2F 23 5B A6`. Para a fase 3: nada em `extra` é pedido ao carro ainda, e `boost` com MAF exige ler `0B`, que hoje só se lê sem MAF.

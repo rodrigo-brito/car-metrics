@@ -24,6 +24,9 @@ abstract class ObdSource {
 
   int get signalDbm => 0;
 
+  /// PIDs do modo 01 que o carro declarou ter; `null` = ainda não sabe.
+  Set<int>? get supportedPids => null;
+
   /// Encerra a conexão e libera recursos.
   Future<void> dispose() async {}
 }
