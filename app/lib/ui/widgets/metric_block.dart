@@ -340,6 +340,9 @@ class _GraphPainter extends CustomPainter {
   final Reading reading;
   final PainelTheme theme;
 
+  /// Mais que isso sem amostra (outra página aberta) é falha, não uma reta ligando os pontos.
+  static const _maxGapMs = 5000;
+
   @override
   void paint(Canvas canvas, Size size) {
     final base = Paint()
@@ -374,7 +377,10 @@ class _GraphPainter extends CustomPainter {
       ..strokeWidth = (size.height * 0.03).clamp(1.5, 4.0);
     final path = Path();
     var pen = false;
+    var last = samples.first.at;
     for (final s in samples) {
+      if (s.at - last > _maxGapMs) pen = false;
+      last = s.at;
       final v = valueOf(s);
       if (v == null) {
         pen = false;

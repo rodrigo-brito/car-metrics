@@ -6,6 +6,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../l10n/strings.dart';
 import '../config.dart';
 import '../data/vehicle_data.dart';
+import '../layout/block.dart';
+import '../layout/composition.dart';
+import '../layout/panel_layout.dart';
 import '../metrics/catalog.dart';
 import '../metrics/history.dart';
 import '../metrics/pages.dart';
@@ -25,7 +28,10 @@ class ActiveAlert {
 /// Equivalente ao `loop()` do firmware: dirige a fonte de dados um passo por vez,
 /// deriva consumo, integra a viagem, cuida de páginas e alertas, e avisa a interface.
 class VehicleController extends ChangeNotifier {
-  VehicleController({int Function()? clock}) : _clock = clock ?? _wallClock;
+  VehicleController({int Function()? clock}) : _clock = clock ?? _wallClock {
+    painelLayout.addListener(_onLayout);
+    _readLayout();
+  }
 
   static int _wallClock() => DateTime.now().millisecondsSinceEpoch;
 
@@ -76,8 +82,31 @@ class VehicleController extends ChangeNotifier {
     }
   }
 
-  /// Métricas da página Dirigir.
-  List<String> driveMetrics = drivePageMetrics;
+  /// Métricas da página Dirigir do celular: as do painel montado pela pessoa ou as de fábrica.
+  List<String> get driveMetrics => _driveMetrics;
+  List<String> _driveMetrics = drivePageMetrics;
+
+  /// Orientação em que o painel montado está na tela; cada uma pode ter as suas métricas.
+  PanelGrid _driveGrid = PanelGrid.portrait;
+  set driveGrid(PanelGrid grid) {
+    if (grid == _driveGrid) return;
+    _driveGrid = grid;
+    _readLayout(); // sem avisar: quem muda é a própria página, ao se desenhar
+  }
+
+  void _onLayout() {
+    _readLayout();
+    notifyListeners();
+  }
+
+  void _readLayout() {
+    final blocks = painelLayout.value?.forGrid(_driveGrid).blocks;
+    _driveMetrics = blocks == null ? drivePageMetrics : [for (final b in blocks) b.metricId];
+    keepHistoryOf({
+      for (final b in blocks ?? const <Block>[])
+        if (b.format == BlockFormat.graph) b.metricId,
+    });
+  }
 
   final Map<String, MetricHistory> _histories = {};
 
@@ -93,6 +122,7 @@ class VehicleController extends ChangeNotifier {
   }
 
   void _sampleHistories(int now) {
+    if (_page != 0) return; // fora da página o carro não é consultado: o valor guardado está velho
     _histories.forEach((id, h) {
       final r = metricById(id)?.read(data, trip, elapsedMs: tripElapsedMs);
       if (r != null) h.add(now, r);
@@ -103,7 +133,8 @@ class VehicleController extends ChangeNotifier {
   bool carActive = false;
 
   Set<int> _wanted() => pidsFor([
-        if (_page == 0 || carActive) ...driveMetrics,
+        if (_page == 0) ...driveMetrics,
+        if (carActive) ...drivePageMetrics,
         if (_page == 1 || carActive) ...enginePageMetrics,
         if (_page == 2) ...diagPageMetrics,
       ], supportedPids);
@@ -380,6 +411,7 @@ class VehicleController extends ChangeNotifier {
 
   @override
   void dispose() {
+    painelLayout.removeListener(_onLayout);
     _timer?.cancel();
     _alertTimer?.cancel();
     _reconnectTimer?.cancel();

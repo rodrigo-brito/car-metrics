@@ -7,10 +7,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:painel_tr4/app/vehicle_controller.dart';
 import 'package:painel_tr4/layout/block.dart';
+import 'package:painel_tr4/layout/composition.dart';
+import 'package:painel_tr4/layout/panel_layout.dart';
 import 'package:painel_tr4/metrics/catalog.dart';
 import 'package:painel_tr4/metrics/history.dart';
 import 'package:painel_tr4/obd/mock_source.dart';
 import 'package:painel_tr4/obd/pids.dart';
+import 'package:painel_tr4/ui/pages/dashboard_screen.dart';
 import 'package:painel_tr4/ui/theme.dart';
 import 'package:painel_tr4/ui/widgets/metric_block.dart';
 
@@ -127,6 +130,11 @@ void main() {
     expect(c.historyOf('load')!.samples.length, inInclusiveRange(3, 5));
     c.keepHistoryOf({'load'});
     expect(c.historyOf('rpm'), isNull);
+    final before = c.historyOf('load')!.samples.length;
+    c.goToPage(1);
+    await run(3000);
+    expect(c.historyOf('load')!.samples.length, before, reason: 'em outra página não se guarda valor velho');
+    c.goToPage(0);
 
     // outra conexão começa do zero
     await c.start(MockSource(clock: () => now, seed: 2), runLoop: false);
@@ -146,6 +154,34 @@ void main() {
 
   // Prévia para olhar: flutter test test/metric_block_test.dart --dart-define=PREVIA=/pasta
   const previewDir = String.fromEnvironment('PREVIA');
+  testWidgets('prévia do painel montado, em pé e deitado', skip: previewDir.isEmpty, (tester) async {
+    await tester.runAsync(_loadFonts);
+    addTearDown(tester.view.reset);
+    addTearDown(() => painelLayout.value = null);
+    final c = _controller(_Fill.max);
+    addTearDown(c.dispose);
+    c.data
+      ..speedKmh = 88
+      ..rpm = 2900
+      ..coolantC = 92
+      ..batteryV = 14.1
+      ..loadPct = 46
+      ..throttlePct = 22
+      ..kmPerL = 9.4
+      ..fuelLph = 8.2;
+    c.trip
+      ..distanceKm = 48.3
+      ..fuelL = 5.12
+      ..maxSpeed = 112;
+    painelLayout.value = PanelLayout(portrait: initialComposition);
+    tester.view.devicePixelRatio = 1.5;
+    for (final (name, size) in [('pe', const Size(390, 800)), ('deitado', const Size(800, 390))]) {
+      tester.view.physicalSize = size * 1.5;
+      final app = MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: DashboardScreen(controller: c));
+      await _shoot(tester, app, '$previewDir/painel_$name.png');
+    }
+  });
+
   testWidgets('prévia dos formatos em todos os temas', skip: previewDir.isEmpty, (tester) async {
     await tester.runAsync(_loadFonts);
     var now = 0;
@@ -187,10 +223,7 @@ void main() {
     addTearDown(tester.view.reset);
     for (final t in PainelTheme.all) {
       painelTheme.value = t;
-      final key = GlobalKey();
-      await tester.pumpWidget(RepaintBoundary(
-        key: key,
-        child: _app(Stack(
+      final app = _app(Stack(
           children: [
             for (final b in samples)
               Positioned(
@@ -201,14 +234,20 @@ void main() {
                 child: MetricBlock(metric: b.metric!, format: b.format, controller: c),
               ),
           ],
-        )),
-      ));
-      await tester.runAsync(() async {
-        final img = await (key.currentContext!.findRenderObject()! as RenderRepaintBoundary).toImage(pixelRatio: 1.5);
-        final png = await img.toByteData(format: ui.ImageByteFormat.png);
-        File('$previewDir/${t.id}.png').writeAsBytesSync(png!.buffer.asUint8List());
-      });
+        ));
+      await _shoot(tester, app, '$previewDir/${t.id}.png');
     }
+  });
+}
+
+/// Desenha [app] e grava o PNG.
+Future<void> _shoot(WidgetTester tester, Widget app, String path) async {
+  final key = GlobalKey();
+  await tester.pumpWidget(RepaintBoundary(key: key, child: app));
+  await tester.runAsync(() async {
+    final img = await (key.currentContext!.findRenderObject()! as RenderRepaintBoundary).toImage(pixelRatio: 1.5);
+    final png = await img.toByteData(format: ui.ImageByteFormat.png);
+    File(path).writeAsBytesSync(png!.buffer.asUint8List());
   });
 }
 

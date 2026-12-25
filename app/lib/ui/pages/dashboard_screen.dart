@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../l10n/strings.dart';
 import '../../app/vehicle_controller.dart';
+import '../../layout/panel_layout.dart';
 import '../keep_awake.dart';
 import '../theme.dart';
 import '../widgets/alert_overlay.dart';
@@ -12,6 +13,7 @@ import 'diag_page.dart';
 import 'drive_page.dart';
 import 'engine_page.dart';
 import 'incline_page.dart';
+import 'panel_page.dart';
 
 /// As quatro páginas do painel (deslize ou toque nas abas), barra de status e alertas.
 class DashboardScreen extends StatefulWidget {
@@ -71,6 +73,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 listenable: c,
                 builder: (context, _) {
                   final alert = c.alert;
+                  final layout = painelLayout.value;
                   final size = MediaQuery.sizeOf(context);
                   final landscape = size.width > size.height;
                   _setImmersive(landscape);
@@ -84,7 +87,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     controller: _pc,
                     onPageChanged: c.goToPage,
                     children: [
-                      DrivePage(controller: c),
+                      layout == null ? DrivePage(controller: c) : PanelPage(controller: c, layout: layout),
                       EnginePage(controller: c),
                       DiagPage(controller: c),
                       const InclinePage(),

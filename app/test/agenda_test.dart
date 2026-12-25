@@ -1,6 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:painel_tr4/app/vehicle_controller.dart';
 import 'package:painel_tr4/data/vehicle_data.dart';
+import 'package:painel_tr4/layout/block.dart';
+import 'package:painel_tr4/layout/composition.dart';
+import 'package:painel_tr4/layout/panel_layout.dart';
 import 'package:painel_tr4/metrics/pages.dart';
 import 'package:painel_tr4/obd/agenda.dart';
 import 'package:painel_tr4/obd/elm_source.dart';
@@ -204,6 +207,16 @@ void main() {
     expect(await wanted(), isEmpty);
     c.carActive = true;
     expect(await wanted(), containsAll([0x04, 0x11, 0x14, 0x06]));
+
+    // painel montado só com a admissão: o celular lê só ela, e o carro continua com as dele
+    addTearDown(() => painelLayout.value = null);
+    painelLayout.value = PanelLayout(
+      portrait: Composition(PanelGrid.portrait, const [Block('intake', BlockFormat.number, 0, 0, 1, 1)]),
+    );
+    c.goToPage(0);
+    expect(await wanted(), containsAll([0x04, 0x11, 0x14, 0x0F]));
+    c.carActive = false;
+    expect(await wanted(), {0x0F});
     c.dispose();
   });
 }
