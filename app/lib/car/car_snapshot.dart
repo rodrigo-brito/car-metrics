@@ -84,7 +84,7 @@ Map<String, Object?> carSnapshot(VehicleController c, {CarIssue issue = CarIssue
       // de 50 em 50: o último dígito só tremeria
       'rpm': rpm == null ? '--' : '${(rpm / 50).round() * 50}',
       'rpmPart': ((rpm ?? 0) / dialMaxRpm).clamp(0.0, 1.0),
-      'rpmHigh': (rpm ?? 0) > 5500,
+      'rpmHigh': (rpm ?? 0) > rpmHigh,
     },
     'drive': [
       live && moving

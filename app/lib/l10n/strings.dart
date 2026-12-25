@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import 'metric_names.dart';
+
 /// Textos do idioma do celular. Lido fora dos widgets também (alertas, adaptador, Android Auto),
 /// por isso não depende de BuildContext.
 Strings get tr => debugStrings ?? Strings.resolve(WidgetsBinding.instance.platformDispatcher.locales);
@@ -160,6 +162,8 @@ class Strings {
     required this.carTrimShort,
     required this.carTrimLong,
     required this.carAndMore,
+    required this.metrics,
+    required this.metricGroups,
   });
 
   /// Primeiro idioma da lista do celular que o app tem; sem nenhum, inglês.
@@ -346,6 +350,10 @@ class Strings {
   final String carTrimLong;
   final String carAndMore;
 
+  // compositor: por id da métrica e por grupo; `catalog_test.dart` cobra que não falte nenhum
+  final Map<String, MetricName> metrics;
+  final Map<String, String> metricGroups;
+
   static const pt = Strings(
     code: 'pt',
     themeTitle: 'Tema do painel',
@@ -496,6 +504,8 @@ class Strings {
     carTrimShort: 'Trim curto',
     carTrimLong: 'Trim longo',
     carAndMore: 'e mais {n}',
+    metrics: ptMetrics,
+    metricGroups: ptMetricGroups,
   );
 
   static const en = Strings(
@@ -648,6 +658,8 @@ class Strings {
     carTrimShort: 'Short trim',
     carTrimLong: 'Long trim',
     carAndMore: 'and {n} more',
+    metrics: enMetrics,
+    metricGroups: enMetricGroups,
   );
 
   static const es = Strings(
@@ -800,5 +812,7 @@ class Strings {
     carTrimShort: 'Ajuste corto',
     carTrimLong: 'Ajuste largo',
     carAndMore: 'y {n} más',
+    metrics: esMetrics,
+    metricGroups: esMetricGroups,
   );
 }

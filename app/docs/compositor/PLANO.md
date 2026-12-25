@@ -119,7 +119,7 @@ Rode a verificação sem mudar código e anote no Diário quantos testes passam.
 
 **Pronto quando:** análise limpa, testes verdes, número anotado.
 
-### [ ] 1. Catálogo de métricas
+### [x] 1. Catálogo de métricas
 
 `lib/metrics/metric.dart` e `lib/metrics/catalog.dart`: tudo o que o app já lê ou calcula, conforme
 a tabela "Já existem" de [METRICAS.md](METRICAS.md). Cada métrica traz `id`, grupo, rótulo curto
@@ -252,3 +252,4 @@ só dá para conferir no carro: velocidade real de leitura e PIDs novos.
 
 
 - **Fase 0** (2026-12-25): análise limpa e **201 testes** verdes sobre `b67fdff` (1.3.0+7). Nenhum código mudou. Os testes nativos não rodaram aqui; ficam para a fase 9.
+- **Fase 1** (2026-12-25): catálogo com 26 métricas em `lib/metrics/`, 8 testes novos (209 no total). `metricById(id)!.read(data, trip, elapsedMs:)` devolve uma `Reading` (texto, unidade, faixa, nível, `part`). Para a fase 2: métrica nova = uma linha em `catalog.dart` e o nome nos três mapas de `lib/l10n/metric_names.dart`; o teste cobra os dois. `tripTime` precisa de `elapsedMs` (`controller.tripElapsedMs`). O retrato do carro ainda não usa o catálogo (fase 9).
