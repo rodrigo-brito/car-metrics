@@ -6,6 +6,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../l10n/strings.dart';
 import '../config.dart';
 import '../data/vehicle_data.dart';
+import '../metrics/catalog.dart';
+import '../metrics/history.dart';
 import '../metrics/pages.dart';
 import '../obd/obd_source.dart';
 import '../ui/format.dart';
@@ -76,6 +78,26 @@ class VehicleController extends ChangeNotifier {
 
   /// Métricas da página Dirigir.
   List<String> driveMetrics = drivePageMetrics;
+
+  final Map<String, MetricHistory> _histories = {};
+
+  /// O último minuto da métrica; `null` se ela não está em nenhum gráfico.
+  MetricHistory? historyOf(String metricId) => _histories[metricId];
+
+  /// Só estas têm o histórico guardado. As que já estavam continuam de onde pararam.
+  void keepHistoryOf(Set<String> metricIds) {
+    _histories.removeWhere((id, _) => !metricIds.contains(id));
+    for (final id in metricIds) {
+      _histories.putIfAbsent(id, MetricHistory.new);
+    }
+  }
+
+  void _sampleHistories(int now) {
+    _histories.forEach((id, h) {
+      final r = metricById(id)?.read(data, trip, elapsedMs: tripElapsedMs);
+      if (r != null) h.add(now, r);
+    });
+  }
 
   /// A tela do Android Auto está aberta. Ela mostra Dirigir e Motor, seja qual for a página no celular.
   bool carActive = false;
@@ -155,6 +177,7 @@ class VehicleController extends ChangeNotifier {
     _aCool = _aBatt = _aMil = false;
     _o2Idx = 0;
     o2History.fillRange(0, o2History.length, 0.45);
+    _histories.updateAll((_, __) => MetricHistory());
     notifyListeners();
     final bool ok;
     try {
@@ -202,6 +225,7 @@ class VehicleController extends ChangeNotifier {
       if (_alert == null) _checkAlerts(now);
       if (now - _lastNotify >= uiRefreshMs) {
         _lastNotify = now;
+        _sampleHistories(now);
         final o2 = data.o2s1V;
         if (o2 != null) {
           o2History[_o2Idx] = o2;
