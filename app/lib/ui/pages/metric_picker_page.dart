@@ -5,6 +5,7 @@ import '../../l10n/strings.dart';
 import '../../metrics/catalog.dart';
 import '../../metrics/metric.dart';
 import '../theme.dart';
+import '../widgets/alert_overlay.dart';
 
 /// Lista de métricas por grupo, com busca e o valor de agora. Devolve o `id` escolhido.
 class MetricPickerPage extends StatefulWidget {
@@ -41,6 +42,24 @@ class _MetricPickerPageState extends State<MetricPickerPage> {
   @override
   Widget build(BuildContext context) {
     final c = widget.controller;
+    // a lista cobre o painel, e cada alerta só dispara uma vez
+    return Stack(
+      children: [
+        _list(c),
+        ListenableBuilder(
+          listenable: c,
+          builder: (context, _) => switch (c.alert) {
+            final alert? => Positioned.fill(
+                child: Material(child: AlertOverlay(alert: alert, onDismiss: c.dismissAlert)),
+              ),
+            null => const SizedBox.shrink(),
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _list(VehicleController c) {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Palette.panel,

@@ -340,24 +340,28 @@ class ElmSource extends ObdSource {
     _supported.fillRange(0, _supported.length, 0);
     _parseSupported(r, 0x00, 0);
     // o último bit de cada bloco diz se existe o seguinte
+    var complete = true;
     for (var i = 1; i < _supported.length && has(i * 0x20); i++) {
       r = await cmd('01${hex2(i * 0x20)}', timeoutMs: 3000);
-      _parseSupported(r, i * 0x20, i);
+      // silêncio não é "não tenho": NO DATA é
+      if (!_parseSupported(r, i * 0x20, i) && !r.contains('NO DATA')) complete = false;
     }
-    _pids = {
-      for (var p = 1; p <= _lastPid; p++)
-        if (p % 0x20 != 0 && has(p)) p,
-    };
+    _pids = !complete
+        ? null
+        : {
+            for (var p = 1; p <= _lastPid; p++)
+              if (p % 0x20 != 0 && has(p)) p,
+          };
     _protocol = await cmd('ATDPN');
     debugPrint('[obd] protocolo=$_protocol pids=$supportedList');
     return true;
   }
 
-  void _parseSupported(String r, int pid, int idx) {
+  bool _parseSupported(String r, int pid, int idx) {
     final b = parse(r, pid, max: 4);
-    if (b != null && b.length == 4) {
-      _supported[idx] = (b[0] << 24) | (b[1] << 16) | (b[2] << 8) | b[3];
-    }
+    if (b == null || b.length != 4) return false;
+    _supported[idx] = (b[0] << 24) | (b[1] << 16) | (b[2] << 8) | b[3];
+    return true;
   }
 
   /// Lê um PID do modo 01. Mantém [current] se a resposta veio vazia; zera (null) se a

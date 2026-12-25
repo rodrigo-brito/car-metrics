@@ -44,9 +44,21 @@ class ReadAgenda {
     _unreadDue.remove(read);
   }
 
+  /// A lista de métricas pede tudo e enche a fila; ao fechar, quem sobrou não pode continuar
+  /// esperando pelos que ninguém mais quer.
+  void _shortenQueue(int now, Set<int> all) {
+    if (_unreadDue.keys.every(all.contains)) return; // encurtar sempre atrasaria as vivas ao conectar
+    _unreadDue.removeWhere((r, _) => !all.contains(r));
+    var place = 0;
+    for (final r in _unreadDue.keys.toList()..sort((a, b) => _unreadDue[a]!.compareTo(_unreadDue[b]!))) {
+      _unreadDue[r] = min(_unreadDue[r]!, now + unreadStepMs * place++);
+    }
+  }
+
   /// `null` = nada a ler agora. [can] diz se dá para ler (o carro tem o PID).
   int? next(int now, Iterable<int> wanted, bool Function(int read) can) {
-    final all = {...wanted, ...mandatoryReads}.where(can).toList();
+    final all = {...wanted, ...mandatoryReads}.where(can).toSet();
+    _shortenQueue(now, all);
     final live = all.where((r) => !slowReads.contains(r)).length;
     final liveMs = max(liveEveryMs, live * liveShareMs);
     int? best;

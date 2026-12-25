@@ -185,6 +185,57 @@ void main() {
     });
   }
 
+  group('dois dedos', () {
+    Future<void> open(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(400, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      painelLayout.value = PanelLayout(portrait: Composition(PanelGrid.portrait, _blocks));
+      await tester.pumpWidget(MaterialApp(home: EditorPage(controller: c)));
+    }
+
+    testWidgets('desfazer com um bloco na mão larga o bloco', (tester) async {
+      await open(tester);
+      final undo = find.widgetWithIcon(IconButton, Icons.undo);
+      final start = tester.getRect(_block(2));
+      var g = await tester.startGesture(tester.getCenter(_block(2)));
+      await tester.pump(const Duration(milliseconds: 600));
+      await g.moveBy(const Offset(100, 0));
+      await g.up();
+      await tester.pumpAndSettle();
+      g = await tester.startGesture(tester.getCenter(_block(2)));
+      await tester.pump(const Duration(milliseconds: 600));
+      await g.moveBy(const Offset(100, 100));
+      await tester.pump();
+      await tester.tap(undo, pointer: 9);
+      await tester.pump();
+      await g.up();
+      await tester.pumpAndSettle();
+      expect(tester.getRect(_block(2)), start);
+      expect(tester.widget<IconButton>(undo).onPressed, isNull);
+    });
+
+    testWidgets('o segundo bloco segurado não toma o lugar do primeiro', (tester) async {
+      await open(tester);
+      final other = tester.getRect(_block(1));
+      final start = tester.getTopLeft(_block(2));
+      final a = await tester.startGesture(tester.getCenter(_block(2)), pointer: 7);
+      await tester.pump(const Duration(milliseconds: 600));
+      final b = await tester.startGesture(tester.getCenter(_block(1)), pointer: 8);
+      await tester.pump(const Duration(milliseconds: 600));
+      await a.moveBy(const Offset(100, 100));
+      await b.moveBy(const Offset(0, 200));
+      await tester.pump();
+      expect(tester.getTopLeft(_block(2)) - start, const Offset(100, 100));
+      expect(tester.getRect(_block(1)), other);
+      await b.up();
+      await a.up();
+      await tester.pumpAndSettle();
+      expect(tester.getRect(_block(1)), other);
+      expect(tester.getTopLeft(_block(2)), isNot(start));
+    });
+  });
+
   testWidgets('girar no meio do arrasto larga o bloco sem mudar nada', (tester) async {
     tester.view.physicalSize = const Size(400, 800);
     tester.view.devicePixelRatio = 1;

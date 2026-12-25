@@ -87,6 +87,13 @@ void main() {
       expect(src.supportedPids, isNot(contains(0x62)));
     });
 
+    test('bloco que não respondeu a tempo não vira "o carro não tem"', () async {
+      final (src, _) = await connect({'0120': ''});
+      expect(src.state, ObdState.connected);
+      expect(src.supportedPids, isNull);
+      expect(src.has(0x0C), isTrue);
+    });
+
     test('bloco sem resposta não inventa PIDs', () async {
       final (src, link) = await connect({'0120': 'NO DATA'});
       expect(link.sent, isNot(contains('0140')));

@@ -26,6 +26,12 @@ DRIVE
 • Engine load and throttle position
 • Trip summary: distance, fuel used, time and top speed
 
+BUILD YOUR DASHBOARD
+• Choose what is on screen from more than 50 metrics
+• Drag blocks and resize them with your finger
+• Show each value as a number, bar, arc, needle or graph
+• One layout for portrait and another for landscape, if you like
+
 ENGINE
 • Manifold pressure (MAP), intake temperature and ignition timing
 • Short and long term fuel trim
@@ -60,8 +66,8 @@ Units are metric (km/h, km/L, °C). Available data varies by car. Do not handle 
 ## Notas da versão (500)
 
 ```
-• More stable connection: it reconnects on its own if the signal drops
-• The screen stays on while the dashboard is open
-• Choose the adapter from the Android Auto screen
-• Now in English and Spanish
+• Build your own dashboard: tap the pencil, choose metrics and drag the blocks
+• Over 20 new metrics, such as oil, power, torque and boost (if your car reports them)
+• Six formats, including needle and graph
+• The Android Auto screen follows the metrics you chose
 ```

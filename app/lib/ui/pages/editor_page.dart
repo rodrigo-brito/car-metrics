@@ -84,7 +84,7 @@ class _EditorPageState extends State<EditorPage> {
 
   void _onDraft() {
     _c.draft = _draft.composition.blocks;
-    setState(() {});
+    setState(() => _drag = null); // o bloco na mão pode nem existir mais
   }
 
   void _onController() {
@@ -150,13 +150,14 @@ class _EditorPageState extends State<EditorPage> {
   }
 
   void _pickUp(int index, {bool resizing = false}) {
+    if (_drag != null) return; // um bloco por vez, mesmo com dois dedos
     HapticFeedback.mediumImpact();
     setState(() => _drag = _Drag(index, resizing: resizing));
   }
 
-  void _dragTo(Offset by, CellGeometry cells) {
+  void _dragTo(int index, Offset by, CellGeometry cells) {
     final d = _drag;
-    if (d == null) return; // bloqueou ou girou no meio do gesto
+    if (d == null || d.index != index) return; // bloqueou ou girou no meio do gesto, ou é outro dedo
     final c = _draft.composition;
     final b = c.blocks[d.index];
     final (dx, dy) = cells.cellsIn(by);
@@ -185,14 +186,16 @@ class _EditorPageState extends State<EditorPage> {
     });
   }
 
-  void _drop() {
+  void _drop(int index) {
     final d = _drag;
-    if (d == null) return;
+    if (d == null || d.index != index) return;
     setState(() => _drag = null);
     if (_draft.apply(d.result)) HapticFeedback.lightImpact();
   }
 
-  void _dropBack() => setState(() => _drag = null);
+  void _dropBack(int index) {
+    if (_drag?.index == index) setState(() => _drag = null);
+  }
 
   Future<void> _add([(int, int)? at]) async {
     if (_draft.composition.emptyCells.isEmpty) return _say(tr.noRoom);
@@ -203,6 +206,11 @@ class _EditorPageState extends State<EditorPage> {
     }
   }
 
+  /// Um segundo toque durante a gravação não pode fechar também o painel, que desconecta o carro.
+  void _close() {
+    if (mounted && (ModalRoute.of(context)?.isCurrent ?? false)) Navigator.of(context).pop();
+  }
+
   Future<void> _done() async {
     if (_draft.composition.isEmpty) return _say(tr.panelEmpty);
     if (_draft.isDirty) {
@@ -211,17 +219,17 @@ class _EditorPageState extends State<EditorPage> {
       if (live.length > _manyLiveReads) _say(tr.panelSlow);
       await LayoutPrefs.save(_draft.layout);
     }
-    if (mounted) Navigator.of(context).pop();
+    _close();
   }
 
   Future<void> _restore() async {
     if (!await _ask(tr.restoreTitle, tr.restoreBody, tr.restore)) return;
     await LayoutPrefs.save(null);
-    if (mounted) Navigator.of(context).pop();
+    _close();
   }
 
   Future<void> _leave() async {
-    if (await _ask(tr.discardTitle, tr.discardBody, tr.discard) && mounted) Navigator.of(context).pop();
+    if (await _ask(tr.discardTitle, tr.discardBody, tr.discard)) _close();
   }
 
   @override
@@ -232,6 +240,8 @@ class _EditorPageState extends State<EditorPage> {
         if (!didPop) _leave();
       },
       child: Scaffold(
+        // o teclado da busca ainda está saindo quando a lista fecha: encolher pareceria girar
+        resizeToAvoidBottomInset: false,
         body: SafeArea(
           // a mesma escala do painel: o que se vê aqui é o que vai ficar
           child: ScreenScale(
@@ -425,9 +435,9 @@ class _EditorPageState extends State<EditorPage> {
                     excludeFromSemantics: true, // o leitor de tela move pelas setas da folha
                     onLongPressStart: (_) => _pickUp(i),
                     // localOffset já vem na escala da grade, mesmo no tablet ampliado
-                    onLongPressMoveUpdate: (e) => _dragTo(e.localOffsetFromOrigin, cells),
-                    onLongPressEnd: (_) => _drop(),
-                    onLongPressCancel: _dropBack,
+                    onLongPressMoveUpdate: (e) => _dragTo(i, e.localOffsetFromOrigin, cells),
+                    onLongPressEnd: (_) => _drop(i),
+                    onLongPressCancel: () => _dropBack(i),
                     child: Material(
                       type: MaterialType.transparency,
                       child: InkWell(
@@ -465,12 +475,13 @@ class _EditorPageState extends State<EditorPage> {
       dragStartBehavior: DragStartBehavior.down,
       onTap: () => _edit(i),
       onPanStart: (e) {
+        if (_drag != null) return;
         _handleFrom = e.localPosition;
         _pickUp(i, resizing: true);
       },
-      onPanUpdate: (e) => _dragTo(e.localPosition - _handleFrom, cells),
-      onPanEnd: (_) => _drop(),
-      onPanCancel: _dropBack,
+      onPanUpdate: (e) => _dragTo(i, e.localPosition - _handleFrom, cells),
+      onPanEnd: (_) => _drop(i),
+      onPanCancel: () => _dropBack(i),
       child: SizedBox.square(
         dimension: 34,
         child: CustomPaint(painter: _HandlePainter(Palette.accent)),

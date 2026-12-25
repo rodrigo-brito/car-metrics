@@ -27,6 +27,12 @@ DIRIGIR
 • Carga do motor e posição da borboleta
 • Resumo da viagem: distância, combustível gasto, tempo e velocidade máxima
 
+MONTE SEU PAINEL
+• Escolha o que aparece na tela, entre mais de 50 métricas
+• Arraste os blocos e mude o tamanho com o dedo
+• Mostre cada valor como número, barra, arco, ponteiro ou gráfico
+• Um painel para o celular em pé e outro deitado, se quiser
+
 MOTOR
 • Pressão do coletor (MAP), temperatura de admissão e avanço de ignição
 • Ajuste de combustível de curto e longo prazo
@@ -61,10 +67,10 @@ Os dados disponíveis variam conforme o carro. Não mexa no celular enquanto dir
 ## Notas da versão (500)
 
 ```
-• Conexão mais estável: reconecta sozinho se o sinal cair
-• A tela fica acesa enquanto o painel está aberto
-• Escolha o adaptador na tela do Android Auto
-• Agora também em espanhol e inglês
+• Monte seu painel: toque no lápis, escolha as métricas e arraste os blocos
+• Mais de 20 métricas novas, como óleo, potência, torque e turbo (se o carro informar)
+• Seis formatos, incluindo ponteiro e gráfico
+• A tela do Android Auto segue as métricas que você escolheu
 ```
 
 ## Categorização

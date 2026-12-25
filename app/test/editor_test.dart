@@ -309,4 +309,57 @@ void main() {
     expect(find.bySemanticsLabel('Incluir bloco: 4, 8'), findsOneWidget);
     semantics.dispose();
   });
+
+  testWidgets('o teclado da busca não faz o editor achar que girou', (tester) async {
+    await _window(tester, const Size(411, 731));
+    await _pumpDashboard(tester, c);
+    await _openEditor(tester);
+    await _tap(tester, _block(3));
+    await _tap(tester, find.text('Trocar métrica'));
+    tester.view.viewInsets = const FakeViewPadding(bottom: 320);
+    await tester.pumpAndSettle();
+    await _pick(tester, 'admissao', 'intake'); // fecha a lista com o teclado ainda aberto
+    expect(find.byType(BlockSheet), findsOneWidget);
+    tester.view.viewInsets = FakeViewPadding.zero;
+    await tester.pumpAndSettle();
+    await _closeSheet(tester);
+    await _tap(tester, find.text('Concluir'));
+    expect(painelLayout.value!.portrait!.blocks[3].metricId, 'intake');
+    expect(painelLayout.value!.landscape, isNull);
+  });
+
+  testWidgets('toque duplo em Concluir não sai do painel', (tester) async {
+    await _window(tester, const Size(400, 800));
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: Text('conexão'))));
+    tester.state<NavigatorState>(find.byType(Navigator)).push(
+        MaterialPageRoute<void>(builder: (_) => DashboardScreen(controller: c)));
+    await tester.pumpAndSettle();
+    await _openEditor(tester);
+    await _tap(tester, _block(10));
+    await _tap(tester, find.text('Remover'));
+    final done = tester.widget<TextButton>(find.widgetWithText(TextButton, 'Concluir')).onPressed!;
+    done();
+    done();
+    await tester.pumpAndSettle();
+    expect(find.byType(EditorPage), findsNothing);
+    expect(find.byType(DashboardScreen), findsOneWidget);
+  });
+
+  testWidgets('alerta aparece sobre a lista de métricas', (tester) async {
+    await _window(tester, const Size(400, 800));
+    await c.start(_Car({0x05}), runLoop: false);
+    await _pumpDashboard(tester, c);
+    await _openEditor(tester);
+    await _tap(tester, _block(3));
+    await _tap(tester, find.text('Trocar métrica'));
+    c.data.coolantC = 110;
+    now = 1000;
+    await c.tick();
+    await tester.pump();
+    expect(find.descendant(of: find.byType(MetricPickerPage), matching: find.text(tr.alertHot)), findsOneWidget);
+    await tester.tap(find.text(tr.tapToDismiss));
+    await tester.pumpAndSettle();
+    expect(find.byType(MetricPickerPage), findsOneWidget);
+    expect(find.text(tr.alertHot), findsNothing);
+  });
 }

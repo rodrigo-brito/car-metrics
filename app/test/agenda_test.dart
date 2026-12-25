@@ -137,6 +137,33 @@ void main() {
     expect(gap['010B'], lessThanOrEqualTo(4000));
   });
 
+  test('métrica escolhida na lista é lida logo, mesmo tendo entrado no fim da fila', () async {
+    final all = {0x04, 0x11, 0x06, 0x07, ...extraPids.keys};
+    final link = _TimedLink({...tr4Responses, ..._masks({...base, ...all})});
+    final src = ElmSource(link, clock: () => link.now);
+    await src.begin();
+    final d = VehicleData();
+    await src.update(d);
+    Future<void> runFor(int ms) async {
+      final end = link.now + ms;
+      while (link.now < end) {
+        final before = link.now;
+        await src.update(d);
+        if (link.now == before) link.now += 20;
+      }
+    }
+
+    src.wanted = {0x04, 0x11, 0x06, 0x07};
+    await runFor(8000);
+    src.wanted = all; // a lista aberta
+    await runFor(1000);
+    expect(link.at['0163'], isNull);
+    src.wanted = {0x04, 0x11, 0x06, 0x07, 0x63};
+    final picked = link.now;
+    await runFor(15000);
+    expect(link.at['0163']!.first - picked, lessThan(4000));
+  });
+
   test('ordem: nunca lido na ordem do pedido; depois o que vence primeiro', () {
     final a = ReadAgenda(slowEveryMs: 12000);
     bool can(int r) => r != 0x2F;
