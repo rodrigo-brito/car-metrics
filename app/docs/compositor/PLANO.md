@@ -148,17 +148,16 @@ Nesta fase os PIDs novos têm conversão e suporte, mas ainda não entram na lei
 **Pronto quando:** cada PID novo tem um teste com bytes de exemplo e valor esperado calculado pela
 fórmula, mais um teste de resposta curta (dá `null`, sem exceção) e um da corrente de máscaras.
 
-### [ ] 3. Ler primeiro o que está na tela
+### [x] 3. Ler primeiro o que está na tela
 
 Troca o rodízio fixo de 13 posições (`_readSlow`) por uma agenda. O controlador informa o conjunto de
 métricas **desejadas**: as da página aberta e, com o carro ligado, as das abas Dirigir e Motor.
 
-Cada rodada são os três comandos rápidos de hoje mais até dois lugares para o resto:
-
-1. nunca lido e desejado;
-2. métrica **lenta** (temperaturas, tensão, tanque, distâncias, luz) com mais de 12 s, incluindo as
-   que os alertas e o consumo exigem, desejadas ou não;
-3. a métrica **viva** desejada (carga, borboleta, trims, sondas, avanço...) lida há mais tempo.
+Cada rodada são os três comandos rápidos de hoje mais até dois lugares para o resto, preenchidos por
+**prazo**: a leitura que vence primeiro passa na frente. Lentas (temperaturas, tensão, tanque,
+distâncias, luz) vencem em 12 s, incluindo as que os alertas e o consumo exigem, desejadas ou não;
+vivas desejadas (carga, borboleta, trims, sondas, avanço...) vencem em 3,5 s, ou mais se forem muitas.
+Prioridade fixa foi tentada e deixava as vivas até 6,8 s sem leitura quando as lentas venciam juntas.
 
 Métrica calculada pede os PIDs de que depende. A tensão continua lendo o RSSI junto.
 
@@ -254,3 +253,4 @@ só dá para conferir no carro: velocidade real de leitura e PIDs novos.
 - **Fase 0** (2026-12-25): análise limpa e **201 testes** verdes sobre `b67fdff` (1.3.0+7). Nenhum código mudou. Os testes nativos não rodaram aqui; ficam para a fase 9.
 - **Fase 1** (2026-12-25): catálogo com 26 métricas em `lib/metrics/`, 8 testes novos (209 no total). `metricById(id)!.read(data, trip, elapsedMs:)` devolve uma `Reading` (texto, unidade, faixa, nível, `part`). Para a fase 2: métrica nova = uma linha em `catalog.dart` e o nome nos três mapas de `lib/l10n/metric_names.dart`; o teste cobra os dois. `tripTime` precisa de `elapsedMs` (`controller.tripElapsedMs`). O retrato do carro ainda não usa o catálogo (fase 9).
 - **Fase 2** (2026-12-25): 28 métricas novas (54 no catálogo), 220 testes. Conversões em `lib/obd/pids.dart` (`extraPids[pid]!.decode(bytes)`), valores em `VehicleData.extra[pid]`. `Metric.needs` lista os PIDs exigidos, com alternativas em ordem de preferência; `Metric.uses`, os opcionais (`33` no `boost`); `availableWith(pids)` diz se o carro tem. `controller.supportedPids` vale também desconectado; a simulação declara tudo menos `2F 23 5B A6`. Para a fase 3: nada em `extra` é pedido ao carro ainda, e `boost` com MAF exige ler `0B`, que hoje só se lê sem MAF.
+- **Fase 3** (2026-12-25): `lib/obd/agenda.dart` no lugar do rodízio de 13, 228 testes. Medido a 200 ms por comando, quatro vivas e seis lentas: rpm 1,0 s, vivas até 4,0 s, lentas até 12,8 s. Com 19 vivas, cada uma leva até 14,8 s: avisar no editor não estava previsto, mas vale lembrar na fase 7. `VehicleController.driveMetrics` diz o que a página Dirigir mostra; a fase 6 troca por ids da composição. `carActive` é ligado pela `CarBridge`. O `README.md` ainda fala do rodízio (fase 10).

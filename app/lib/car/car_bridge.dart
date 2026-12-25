@@ -97,6 +97,7 @@ class CarBridge {
 
   void _start() {
     if (carOn) return;
+    controller.carActive = true;
     _pushTimer = Timer.periodic(pushEvery, (_) => _push());
     _retryTimer = Timer.periodic(retryEvery, (_) => _retry());
     unawaited(_connect());
@@ -104,6 +105,7 @@ class CarBridge {
   }
 
   void _stopTimers() {
+    controller.carActive = false;
     _pushTimer?.cancel();
     _retryTimer?.cancel();
     _pushTimer = _retryTimer = null;

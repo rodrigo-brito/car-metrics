@@ -24,6 +24,9 @@ abstract class ObdSource {
 
   int get signalDbm => 0;
 
+  /// PIDs que alguém está vendo. A fonte dá prioridade a eles; o que ela sempre lê não precisa estar aqui.
+  Set<int> wanted = const {};
+
   /// PIDs do modo 01 que o carro declarou ter; `null` = ainda não sabe.
   Set<int>? get supportedPids => null;
 

@@ -67,12 +67,13 @@ void main() {
       expect(src.supportedList, '01 03 04 05 06 07 0B 0C 0D 0E 0F 11 13 14 15 1C 20 21');
     });
 
-    test('lê rápidos e lentos em rodízio, VIN e norma', () async {
+    test('lê os rápidos, os obrigatórios e os desejados, VIN e norma', () async {
       final link = FakeLink(tr4Responses);
       var now = 100000;
       final src = ElmSource(link, clock: () => now);
       expect(await src.begin(), isTrue);
       final d = VehicleData();
+      src.wanted = {0x04, 0x11, 0x06, 0x07, 0x0E, 0x14, 0x15, 0x03, 0x21, 0x2F, 0x10, 0x5C};
       for (var i = 0; i < 100; i++) {
         now += 200;
         await src.update(d);
@@ -106,16 +107,16 @@ void main() {
     test('respeita o ciclo mínimo dos rápidos', () async {
       final link = FakeLink(tr4Responses);
       var now = 100000;
-      final src = ElmSource(link, clock: () => now, slowMs: 1000000);
+      final src = ElmSource(link, clock: () => now);
       await src.begin();
       final d = VehicleData();
       await src.update(d); // estáticos
       link.sent.clear();
       for (var i = 0; i < 10; i++) {
-        now += 10; // 100 ms no total: cabe só uma rodada de três PIDs
+        now += 10; // 100 ms no total: cabe só uma rodada: três rápidos e dois da agenda
         await src.update(d);
       }
-      expect(link.sent, ['010C', '010D', '010B']);
+      expect(link.sent, ['010C', '010D', '010B', '0105', 'ATRV']);
     });
 
     test('ECU dormindo: fica em "sem ECU" e conecta quando ela acorda', () async {

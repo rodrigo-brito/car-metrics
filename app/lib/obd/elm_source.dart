@@ -6,15 +6,17 @@ import 'package:flutter/foundation.dart';
 import '../l10n/strings.dart';
 import '../config.dart';
 import '../data/vehicle_data.dart';
+import 'agenda.dart';
 import 'elm_link.dart';
 import 'obd_source.dart';
+import 'pids.dart';
 
 /// Converte os bytes de dados de um PID no valor físico; devolve null se faltarem bytes.
 typedef PidConv = double? Function(List<int> b);
 
 /// Protocolo ELM327 independente do transporte. Porte do `ElmBase` de `obd_elm.h`:
 /// inicialização (ATZ … ATAT1, 0100 força a busca de protocolo), máscara de PIDs
-/// suportados, PIDs rápidos em rodízio, lentos em 13 posições, modo 03/04, VIN.
+/// suportados, PIDs rápidos em toda rodada, os demais pela [ReadAgenda], modo 03/04, VIN.
 /// Um comando por vez: [cmd] enfileira e só envia o próximo quando chegar o prompt `>`.
 class ElmSource extends ObdSource {
   ElmSource(this.link, {int Function()? clock, this.fastMs = obdFastMs, this.slowMs = obdSlowMs})
@@ -35,10 +37,9 @@ class ElmSource extends ObdSource {
   final List<int> _supported = List.filled(6, 0);
   Set<int>? _pids;
   int _lastFast = 0;
-  int _lastSlow = 0;
   int _lastEcuTry = 0;
-  int _slowIdx = 0;
-  int _fastIdx = 0;
+  int _step = 0;
+  late final ReadAgenda _agenda = ReadAgenda(slowEveryMs: slowMs);
   bool _staticDone = false;
   int _rssi = 0;
 
@@ -131,17 +132,12 @@ class ElmSource extends ObdSource {
         await _readStatic(d);
         return;
       }
-      if (now - _lastSlow >= slowMs) {
-        _lastSlow = now;
-        await _readSlow(d);
-        return;
-      }
-      // rápidos em rodízio (rpm, velocidade, MAF/MAP); nova rodada no mínimo a cada fastMs
-      if (_fastIdx == 0) {
+      // rodada: rpm, velocidade, MAF/MAP e até duas leituras da agenda; no mínimo a cada fastMs
+      if (_step == 0) {
         if (now - _lastFast < fastMs) return;
         _lastFast = now;
       }
-      switch (_fastIdx) {
+      switch (_step) {
         case 0:
           if (has(0x0C)) {
             d.rpm = await _readPid(0x0C, d.rpm, (b) => b.length >= 2 ? (b[0] * 256 + b[1]) / 4.0 : null);
@@ -152,10 +148,12 @@ class ElmSource extends ObdSource {
           if (has(0x10)) {
             d.mafGs = await _readPid(0x10, d.mafGs, (b) => b.length >= 2 ? (b[0] * 256 + b[1]) / 100.0 : null);
           } else if (has(0x0B)) {
-            d.mapKpa = await _readPid(0x0B, d.mapKpa, (b) => b[0].toDouble());
+            await _readMap(d);
           }
+        default:
+          await _readNext(d, now);
       }
-      _fastIdx = (_fastIdx + 1) % 3;
+      _step = (_step + 1) % 5;
       d.updatedAt = now;
     } on ElmLinkException catch (e) {
       if (link.isConnected) {
@@ -175,46 +173,49 @@ class ElmSource extends ObdSource {
     _setState(ObdState.error);
   }
 
-  /// Demais PIDs, um por segundo, em rodízio de 13 posições.
-  Future<void> _readSlow(VehicleData d) async {
-    switch (_slowIdx++ % 13) {
-      case 0:
-        if (has(0x05)) d.coolantC = await _readPid(0x05, d.coolantC, (b) => b[0] - 40.0);
-      case 1:
-        await _readVoltage(d);
-        await _readRssi();
-      case 2:
-        if (has(0x01)) await _readMil(d);
-      case 3:
-        if (has(0x0F)) d.intakeC = await _readPid(0x0F, d.intakeC, (b) => b[0] - 40.0);
-      case 4:
-        if (has(0x04)) d.loadPct = await _readPid(0x04, d.loadPct, (b) => b[0] * 100.0 / 255);
-      case 5:
-        if (has(0x11)) d.throttlePct = await _readPid(0x11, d.throttlePct, (b) => b[0] * 100.0 / 255);
-      case 6:
-        if (has(0x06)) d.stftPct = await _readPid(0x06, d.stftPct, (b) => (b[0] - 128) * 100.0 / 128);
-      case 7:
-        if (has(0x07)) d.ltftPct = await _readPid(0x07, d.ltftPct, (b) => (b[0] - 128) * 100.0 / 128);
-      case 8:
-        if (has(0x0E)) d.timingDeg = await _readPid(0x0E, d.timingDeg, (b) => b[0] / 2.0 - 64);
-      case 9:
-        if (has(0x14)) d.o2s1V = await _readPid(0x14, d.o2s1V, (b) => b[0] / 200.0);
-      case 10:
-        if (has(0x15)) d.o2s2V = await _readPid(0x15, d.o2s2V, (b) => b[0] / 200.0);
-      case 11:
-        if (has(0x03)) {
-          final v = await _readPid(0x03, null, (b) => b[0].toDouble());
-          d.fuelSystem = v == null ? -1 : v.toInt();
-        }
-      case 12:
-        if (has(0x2F)) {
-          d.fuelPct = await _readPid(0x2F, d.fuelPct, (b) => b[0] * 100.0 / 255);
-        } else if (has(0x21)) {
-          d.distMilKm =
-              await _readPid(0x21, d.distMilKm, (b) => b.length >= 2 ? (b[0] * 256 + b[1]).toDouble() : null);
-        }
-    }
+  /// Uma leitura da agenda. Se falhar no envio, não conta como feita e volta logo.
+  Future<void> _readNext(VehicleData d, int now) async {
+    final r = _agenda.next(now, wanted.where(_readers.containsKey), _canRead);
+    if (r == null) return;
+    await _readers[r]!(d);
+    _agenda.done(r, now);
   }
+
+  /// O MAP só entra na agenda quando há MAF; sem ele, já é lido em toda rodada.
+  bool _canRead(int r) => r == readVoltage || (has(r) && (r != 0x0B || has(0x10)));
+
+  late final Map<int, Future<void> Function(VehicleData)> _readers = {
+    readVoltage: (d) async {
+      await _readVoltage(d);
+      await _readRssi();
+    },
+    0x01: _readMil,
+    0x03: (d) async {
+      final v = await _readPid(0x03, null, (b) => b[0].toDouble());
+      d.fuelSystem = v == null ? -1 : v.toInt();
+    },
+    0x04: (d) async => d.loadPct = await _readPid(0x04, d.loadPct, (b) => b[0] * 100.0 / 255),
+    0x05: (d) async => d.coolantC = await _readPid(0x05, d.coolantC, (b) => b[0] - 40.0),
+    0x06: (d) async => d.stftPct = await _readPid(0x06, d.stftPct, (b) => (b[0] - 128) * 100.0 / 128),
+    0x07: (d) async => d.ltftPct = await _readPid(0x07, d.ltftPct, (b) => (b[0] - 128) * 100.0 / 128),
+    0x0B: _readMap,
+    0x0E: (d) async => d.timingDeg = await _readPid(0x0E, d.timingDeg, (b) => b[0] / 2.0 - 64),
+    0x0F: (d) async => d.intakeC = await _readPid(0x0F, d.intakeC, (b) => b[0] - 40.0),
+    0x11: (d) async => d.throttlePct = await _readPid(0x11, d.throttlePct, (b) => b[0] * 100.0 / 255),
+    0x14: (d) async => d.o2s1V = await _readPid(0x14, d.o2s1V, (b) => b[0] / 200.0),
+    0x15: (d) async => d.o2s2V = await _readPid(0x15, d.o2s2V, (b) => b[0] / 200.0),
+    0x21: (d) async => d.distMilKm =
+        await _readPid(0x21, d.distMilKm, (b) => b.length >= 2 ? (b[0] * 256 + b[1]).toDouble() : null),
+    0x2F: (d) async => d.fuelPct = await _readPid(0x2F, d.fuelPct, (b) => b[0] * 100.0 / 255),
+    for (final MapEntry(key: pid, value: spec) in extraPids.entries)
+      pid: (d) async {
+        final v = await _readPid(pid, d.extra[pid], spec.decode);
+        v == null ? d.extra.remove(pid) : d.extra[pid] = v;
+      },
+  };
+
+  Future<void> _readMap(VehicleData d) async =>
+      d.mapKpa = await _readPid(0x0B, d.mapKpa, (b) => b[0].toDouble());
 
   /// Modo 03: códigos de falha armazenados.
   @override

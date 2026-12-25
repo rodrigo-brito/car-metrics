@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../l10n/strings.dart';
 import '../config.dart';
 import '../data/vehicle_data.dart';
+import '../metrics/pages.dart';
 import '../obd/obd_source.dart';
 import '../ui/format.dart';
 
@@ -72,6 +73,18 @@ class VehicleController extends ChangeNotifier {
       // sem preferências: vale só até fechar o app
     }
   }
+
+  /// Métricas da página Dirigir.
+  List<String> driveMetrics = drivePageMetrics;
+
+  /// A tela do Android Auto está aberta. Ela mostra Dirigir e Motor, seja qual for a página no celular.
+  bool carActive = false;
+
+  Set<int> _wanted() => pidsFor([
+        if (_page == 0 || carActive) ...driveMetrics,
+        if (_page == 1 || carActive) ...enginePageMetrics,
+        if (_page == 2) ...diagPageMetrics,
+      ], supportedPids);
 
   int _page = 0;
   int get page => _page;
@@ -174,6 +187,7 @@ class VehicleController extends ChangeNotifier {
     if (_busy || src == null) return;
     _busy = true;
     try {
+      src.wanted = _wanted();
       await src.update(data);
       if (_source != src) return; // parou ou trocou de fonte durante a leitura
       if (src.state == ObdState.error) _scheduleReconnect(src);
