@@ -114,8 +114,12 @@ Resultado esperado: Livre / PEGI 3.
 |---|---|
 | Ícone do app (512×512) | `store/icon-512.png` |
 | Imagem de destaque (1024×500) | `store/feature-1024x500.png` |
-| Capturas de tela do telefone (2 a 8) | `store/screenshots/*.png` (1080×1920) |
+| Capturas de tela do telefone (2 a 8) | `store/screenshots/{pt,es,en}/*.png` (1080×1920), uma pasta por idioma |
 
 Os HTMLs em `store/src/` geram o ícone e a imagem de destaque. Para mudar
 uma arte, edite o HTML e renderize de novo com o Chrome headless (comando no
 `PLAY_STORE.md`).
+
+As capturas saem das telas reais do app com dados de exemplo. Para gerar todas
+de novo, rode em `app/`: `python3 store/src/capturas.py` (precisa do Flutter e
+do Google Chrome).
