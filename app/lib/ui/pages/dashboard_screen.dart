@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../l10n/strings.dart';
 import '../../app/vehicle_controller.dart';
+import '../../layout/panel_layout.dart';
 import '../keep_awake.dart';
 import '../theme.dart';
 import '../widgets/alert_overlay.dart';
@@ -10,8 +11,10 @@ import '../widgets/screen_scale.dart';
 import '../widgets/status_bar.dart';
 import 'diag_page.dart';
 import 'drive_page.dart';
+import 'editor_page.dart';
 import 'engine_page.dart';
 import 'incline_page.dart';
+import 'panel_page.dart';
 
 /// As quatro páginas do painel (deslize ou toque nas abas), barra de status e alertas.
 class DashboardScreen extends StatefulWidget {
@@ -71,12 +74,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 listenable: c,
                 builder: (context, _) {
                   final alert = c.alert;
+                  final layout = painelLayout.value;
                   final size = MediaQuery.sizeOf(context);
                   final landscape = size.width > size.height;
                   _setImmersive(landscape);
                   final status = StatusBar(
                     controller: c,
                     pageName: landscape ? '' : DashboardScreen.pageNames[c.page],
+                    onEdit: c.page == 0 ? () => EditorPage.open(context, c) : null,
                     onDisconnect: () => Navigator.of(context).maybePop(),
                   );
                   final pages = PageView(
@@ -84,7 +89,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     controller: _pc,
                     onPageChanged: c.goToPage,
                     children: [
-                      DrivePage(controller: c),
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque, // também entre os blocos
+                        onLongPress: () => EditorPage.open(context, c),
+                        child: layout == null ? DrivePage(controller: c) : PanelPage(controller: c, layout: layout),
+                      ),
                       EnginePage(controller: c),
                       DiagPage(controller: c),
                       const InclinePage(),

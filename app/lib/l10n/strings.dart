@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import 'metric_names.dart';
+
 /// Textos do idioma do celular. Lido fora dos widgets também (alertas, adaptador, Android Auto),
 /// por isso não depende de BuildContext.
 Strings get tr => debugStrings ?? Strings.resolve(WidgetsBinding.instance.platformDispatcher.locales);
@@ -160,6 +162,40 @@ class Strings {
     required this.carTrimShort,
     required this.carTrimLong,
     required this.carAndMore,
+    required this.done,
+    required this.undo,
+    required this.editPanel,
+    required this.editHint,
+    required this.editStopped,
+    required this.addBlock,
+    required this.removeBlock,
+    required this.changeMetric,
+    required this.noRoom,
+    required this.panelEmpty,
+    required this.panelSlow,
+    required this.formatNumber,
+    required this.formatBar,
+    required this.formatArc,
+    required this.formatNeedle,
+    required this.formatGraph,
+    required this.formatSpeedo,
+    required this.blockWidth,
+    required this.blockHeight,
+    required this.moveLeft,
+    required this.moveRight,
+    required this.moveUp,
+    required this.moveDown,
+    required this.searchMetric,
+    required this.notReported,
+    required this.nothingFound,
+    required this.discard,
+    required this.discardTitle,
+    required this.discardBody,
+    required this.restore,
+    required this.restoreTitle,
+    required this.restoreBody,
+    required this.metrics,
+    required this.metricGroups,
   });
 
   /// Primeiro idioma da lista do celular que o app tem; sem nenhum, inglês.
@@ -346,6 +382,42 @@ class Strings {
   final String carTrimLong;
   final String carAndMore;
 
+  // compositor: por id da métrica e por grupo; `catalog_test.dart` cobra que não falte nenhum
+  final String done;
+  final String undo;
+  final String editPanel;
+  final String editHint;
+  final String editStopped;
+  final String addBlock;
+  final String removeBlock;
+  final String changeMetric;
+  final String noRoom;
+  final String panelEmpty;
+  final String panelSlow;
+  final String formatNumber;
+  final String formatBar;
+  final String formatArc;
+  final String formatNeedle;
+  final String formatGraph;
+  final String formatSpeedo;
+  final String blockWidth;
+  final String blockHeight;
+  final String moveLeft;
+  final String moveRight;
+  final String moveUp;
+  final String moveDown;
+  final String searchMetric;
+  final String notReported;
+  final String nothingFound;
+  final String discard;
+  final String discardTitle;
+  final String discardBody;
+  final String restore;
+  final String restoreTitle;
+  final String restoreBody;
+  final Map<String, MetricName> metrics;
+  final Map<String, String> metricGroups;
+
   static const pt = Strings(
     code: 'pt',
     themeTitle: 'Tema do painel',
@@ -496,6 +568,40 @@ class Strings {
     carTrimShort: 'Trim curto',
     carTrimLong: 'Trim longo',
     carAndMore: 'e mais {n}',
+    done: 'Concluir',
+    undo: 'Desfazer',
+    editPanel: 'Montar painel',
+    editHint: 'Toque para mudar, segure para arrastar',
+    editStopped: 'Pare o carro para montar o painel.',
+    addBlock: 'Incluir bloco',
+    removeBlock: 'Remover',
+    changeMetric: 'Trocar métrica',
+    noRoom: 'Não há espaço livre. Remova ou diminua um bloco.',
+    panelEmpty: 'Inclua pelo menos um bloco.',
+    panelSlow: 'Com tantas métricas, os valores vão atualizar mais devagar.',
+    formatNumber: 'Número',
+    formatBar: 'Barra',
+    formatArc: 'Arco',
+    formatNeedle: 'Ponteiro',
+    formatGraph: 'Gráfico',
+    formatSpeedo: 'Velocímetro',
+    blockWidth: 'Largura',
+    blockHeight: 'Altura',
+    moveLeft: 'Mover para a esquerda',
+    moveRight: 'Mover para a direita',
+    moveUp: 'Mover para cima',
+    moveDown: 'Mover para baixo',
+    searchMetric: 'Buscar métrica',
+    notReported: 'Seu carro não informa',
+    nothingFound: 'Nenhuma métrica encontrada.',
+    discard: 'Descartar',
+    discardTitle: 'Descartar mudanças?',
+    discardBody: 'O painel volta a ser como estava antes de abrir o editor.',
+    restore: 'Restaurar padrão',
+    restoreTitle: 'Restaurar o painel padrão?',
+    restoreBody: 'O painel que você montou será apagado, em pé e deitado.',
+    metrics: ptMetrics,
+    metricGroups: ptMetricGroups,
   );
 
   static const en = Strings(
@@ -648,6 +754,40 @@ class Strings {
     carTrimShort: 'Short trim',
     carTrimLong: 'Long trim',
     carAndMore: 'and {n} more',
+    done: 'Done',
+    undo: 'Undo',
+    editPanel: 'Edit dashboard',
+    editHint: 'Tap to change, hold to drag',
+    editStopped: 'Stop the car to edit the dashboard.',
+    addBlock: 'Add block',
+    removeBlock: 'Remove',
+    changeMetric: 'Change metric',
+    noRoom: 'No free space. Remove or shrink a block.',
+    panelEmpty: 'Add at least one block.',
+    panelSlow: 'With this many metrics, values will update more slowly.',
+    formatNumber: 'Number',
+    formatBar: 'Bar',
+    formatArc: 'Arc',
+    formatNeedle: 'Needle',
+    formatGraph: 'Graph',
+    formatSpeedo: 'Speedometer',
+    blockWidth: 'Width',
+    blockHeight: 'Height',
+    moveLeft: 'Move left',
+    moveRight: 'Move right',
+    moveUp: 'Move up',
+    moveDown: 'Move down',
+    searchMetric: 'Search metrics',
+    notReported: 'Not reported by your car',
+    nothingFound: 'No metrics found.',
+    discard: 'Discard',
+    discardTitle: 'Discard changes?',
+    discardBody: 'The dashboard goes back to how it was before you opened the editor.',
+    restore: 'Restore default',
+    restoreTitle: 'Restore the default dashboard?',
+    restoreBody: 'The dashboard you built will be deleted, in portrait and landscape.',
+    metrics: enMetrics,
+    metricGroups: enMetricGroups,
   );
 
   static const es = Strings(
@@ -800,5 +940,39 @@ class Strings {
     carTrimShort: 'Ajuste corto',
     carTrimLong: 'Ajuste largo',
     carAndMore: 'y {n} más',
+    done: 'Listo',
+    undo: 'Deshacer',
+    editPanel: 'Armar panel',
+    editHint: 'Toca para cambiar, mantén para arrastrar',
+    editStopped: 'Detén el auto para armar el panel.',
+    addBlock: 'Agregar bloque',
+    removeBlock: 'Quitar',
+    changeMetric: 'Cambiar métrica',
+    noRoom: 'No hay espacio libre. Quita o achica un bloque.',
+    panelEmpty: 'Agrega al menos un bloque.',
+    panelSlow: 'Con tantas métricas, los valores se actualizarán más lento.',
+    formatNumber: 'Número',
+    formatBar: 'Barra',
+    formatArc: 'Arco',
+    formatNeedle: 'Aguja',
+    formatGraph: 'Gráfico',
+    formatSpeedo: 'Velocímetro',
+    blockWidth: 'Ancho',
+    blockHeight: 'Alto',
+    moveLeft: 'Mover a la izquierda',
+    moveRight: 'Mover a la derecha',
+    moveUp: 'Mover hacia arriba',
+    moveDown: 'Mover hacia abajo',
+    searchMetric: 'Buscar métrica',
+    notReported: 'Tu auto no lo informa',
+    nothingFound: 'No se encontró ninguna métrica.',
+    discard: 'Descartar',
+    discardTitle: '¿Descartar cambios?',
+    discardBody: 'El panel vuelve a como estaba antes de abrir el editor.',
+    restore: 'Restaurar original',
+    restoreTitle: '¿Restaurar el panel original?',
+    restoreBody: 'Se borrará el panel que armaste, en vertical y horizontal.',
+    metrics: esMetrics,
+    metricGroups: esMetricGroups,
   );
 }

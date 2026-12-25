@@ -9,7 +9,11 @@ import 'package:painel_tr4/app/vehicle_controller.dart';
 import 'package:painel_tr4/car/car_bridge.dart';
 import 'package:painel_tr4/car/car_snapshot.dart';
 import 'package:painel_tr4/data/vehicle_data.dart';
+import 'package:painel_tr4/layout/block.dart';
+import 'package:painel_tr4/layout/composition.dart';
+import 'package:painel_tr4/layout/panel_layout.dart';
 import 'package:painel_tr4/main.dart';
+import 'package:painel_tr4/metrics/pages.dart';
 import 'package:painel_tr4/obd/ble_scanner.dart';
 import 'package:painel_tr4/obd/mock_source.dart';
 import 'package:painel_tr4/obd/obd_source.dart';
@@ -100,6 +104,108 @@ void main() {
     expect(((on['status']! as List)[2] as Map)['text'], 'P0171, P0300, P0420, P0101 e mais 1');
     expect(off['needsSetup'], true);
     c.dispose();
+  });
+
+  test('sem personalização o carro recebe os itens de sempre', () async {
+    final c = VehicleController(clock: () => 0);
+    addTearDown(c.dispose);
+    await c.start(MockSource(clock: () => 0, seed: 1), runLoop: false);
+    c.data
+      ..speedKmh = 72
+      ..kmPerL = 11.4
+      ..fuelLph = 6.2
+      ..coolantC = 110
+      ..batteryV = 12.1
+      ..loadPct = 140
+      ..throttlePct = 33
+      ..intakeC = 41
+      ..mapKpa = 60
+      ..stftPct = 2.5
+      ..ltftPct = -30;
+    c.trip
+      ..distanceKm = 50
+      ..fuelL = 6;
+    List<String> lines(String k) => [
+          for (final i in (carSnapshot(c)[k]! as List).cast<Map<String, Object?>>())
+            '${i['title']}|${i['value']}|${i['unit']}|${i['level']}|${(i['pct'] as double?)?.toStringAsFixed(3) ?? '-'}',
+        ];
+    // tirado da versão anterior ao compositor
+    const drive = [
+      'Consumo|11|km/l|warn|0.570',
+      'Média|8.3|km/l|warn|0.417',
+      'Motor|110|°C|bad|0.778',
+      'Bateria|12.1|V|warn|0.220',
+      'Carga|140|%|accent|1.000',
+    ];
+    const engine = [
+      'Carga|140|%|accent|1.000',
+      'Borboleta|33|%|ok|0.330',
+      'Admissão|41|°C|accent|0.512',
+      'MAP|60|kPa|accent|0.545',
+      'Trim curto|+2.5|%|ok|0.100',
+      'Trim longo|-30.0|%|bad|-1.000',
+    ];
+    expect(lines('drive'), [...drive, engine[1], engine[2]]);
+    expect(lines('engine'), engine);
+    expect(lines('engineExtra'), [drive[2], drive[3]]);
+  });
+
+  group('métricas do painel montado', () {
+    tearDown(() => painelLayout.value = null);
+
+    PanelLayout panel(List<String> ids) => PanelLayout(
+          portrait: Composition(PanelGrid.portrait, [
+            for (final (i, id) in ids.indexed) Block(id, BlockFormat.number, i % 4, i ~/ 4, 1, 1),
+          ]),
+        );
+
+    test('uma só vem na frente, completada com as de fábrica sem repetir', () {
+      expect(carDriveSelection(panel(['battery']), null),
+          ['battery', 'consumption', 'avgKmPerL', 'coolant', 'load', 'throttle', 'intake']);
+      expect(carDriveSelection(null, null), carDriveMetrics);
+    });
+
+    test('mais de sete: ficam as primeiras, sem velocidade, texto, repetida nem o que o carro não tem', () {
+      final l = panel(['speed', 'rpm', 'rpm', 'fuelLoop', 'oilTemp', 'map', 'timing', 'o2s1', 'o2s2', 'load', 'maf', 'boost']);
+      expect(carDriveSelection(l, {0x0B, 0x0C, 0x0D, 0x0E, 0x14, 0x15, 0x04, 0x10}),
+          ['rpm', 'map', 'timing', 'o2s1', 'o2s2', 'load', 'maf']);
+      expect(carDriveSelection(l, null), contains('oilTemp'));
+    });
+
+    test('a ordem é a de leitura, não a de inclusão', () {
+      final l = PanelLayout(
+        portrait: Composition(PanelGrid.portrait, const [
+          Block('map', BlockFormat.number, 0, 5, 1, 1),
+          Block('rpm', BlockFormat.number, 2, 0, 1, 1),
+        ]),
+      );
+      expect(carDriveSelection(l, null).take(2), ['rpm', 'map']);
+    });
+
+    testWidgets('mudar no meio da sessão só vale na próxima', (t) async {
+      fakeKotlin(t, carOn: true);
+      painelLayout.value = panel(['map', 'timing']);
+      final c = VehicleController();
+      final b = CarBridge(c, checkBluetooth: () async => CarIssue.none, sourceFor: (_) => FakeSource());
+      await b.attach();
+      await t.pump(const Duration(seconds: 1));
+      List<String> titles() => _titles(sent.last.cast<String, Object?>(), 'drive');
+      final first = titles();
+      expect(first.take(3), ['MAP', 'Avanço', 'Consumo']);
+      expect(first.length, 7);
+
+      painelLayout.value = panel(['oilTemp']);
+      await t.pump(const Duration(seconds: 1));
+      expect(titles(), first);
+
+      await fromCar(t, 'carOff', false);
+      await fromCar(t, 'carOn');
+      await t.pump(const Duration(seconds: 1));
+      expect(titles().first, 'Óleo');
+      await fromCar(t, 'carOff', false);
+      b.dispose();
+      c.dispose();
+    });
   });
 
   test('leitura antiga vira "--" quando a conexão cai', () async {

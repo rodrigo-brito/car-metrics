@@ -1,7 +1,7 @@
 # Painel TR4 (app Android em Flutter)
 
 Computador de bordo da **Mitsubishi Pajero TR4 2010 2.0 flex** no celular. Mostra as mesmas
-métricas e as mesmas três páginas do painel ESP32 deste repositório, lendo o carro pelo
+métricas e as mesmas páginas do painel ESP32 deste repositório, lendo o carro pelo
 adaptador OBD2 **KONNWEI (ELM327 por Bluetooth Low Energy)** diretamente, sem passar pelo ESP32.
 
 O adaptador aceita **um cliente BLE por vez**: enquanto o app estiver conectado, o painel
@@ -21,7 +21,7 @@ serial (nome, endereço, sinal, se anuncia o serviço `FFF0`); toque no adaptado
 **Dirigir**: velocímetro com arco de rpm em gradiente (ciano → verde → laranja → vermelho),
 consumo instantâneo (km/l em movimento, l/h parado), média da viagem, temperatura do motor,
 tensão da bateria, carga e borboleta, rodapé com distância, combustível gasto, l/h e
-velocidade máxima.
+velocidade máxima. É o painel de fábrica; dá para trocar por um montado pela pessoa (abaixo).
 
 **Motor**: carga e borboleta, MAP, temperatura de admissão, avanço de ignição, estado da
 malha, trims de combustível de curto e longo prazo em barras centradas em zero, sondas
@@ -40,10 +40,28 @@ amarelo piscando conectando/sem ECU, vermelho erro), nome da página, fonte, sel
 
 Deslize para trocar de página ou toque nas abas embaixo. Dark mode sempre.
 
+## Montar o painel
+
+O lápis na barra de status, ou um toque longo na página Dirigir, abre o editor. A página é uma
+grade de 4×8 células em pé e 8×4 deitado, com blocos de 1×1 a 4×4.
+
+- **Segurar e arrastar** move o bloco ou o troca com o que estiver no lugar; a **alça do canto**
+  muda o tamanho. Um **toque** abre a folha do bloco: métrica, formato, tamanho, setas e remover.
+- Formatos: número, barra, arco, ponteiro, gráfico de 60 s e velocímetro do tema (só velocidade).
+- São 54 métricas, com valor ao vivo na lista. A que o carro não declarou ter aparece desabilitada.
+  PIDs, fórmulas e faixas: [METRICAS.md](docs/compositor/METRICAS.md).
+- Quem monta só em pé vê as mesmas métricas deitado, em posições calculadas, e vice-versa. Cada
+  orientação também pode ser montada à parte.
+- `Restaurar padrão` volta ao painel de fábrica. Quem nunca abriu o editor não vê diferença.
+- A edição trava acima de 5 km/h, exceto na simulação.
+
+Métrica nova: uma linha em `lib/metrics/catalog.dart`, a conversão em `lib/obd/pids.dart` se o PID
+for novo, e o nome nos três idiomas em `lib/l10n/metric_names.dart`. Os testes cobram o que faltar.
+
 ## Android Auto
 
-Na tela do carro o app tem três abas, só de leitura: **Dirigir** (velocímetro com arco de rpm,
-consumo, média, motor, bateria e carga), **Motor** (carga, borboleta, admissão, MAP e trims) e
+Na tela do carro o app tem três abas, só de leitura: **Dirigir** (velocímetro com arco de rpm e as
+métricas do painel montado; de fábrica, consumo, média, motor, bateria e carga), **Motor** (carga, borboleta, admissão, MAP e trims) e
 **Status** (adaptador, luz de injeção, códigos de falha, viagem, `Reconectar` e `Adaptador`). Dirigir e Motor
 são mostradores grandes (Car API 8), em quantidade que preenche a tela sem rolar: seis em 720p,
 oito em 1080p, três ou quatro com o resto em texto nas telas baixas (800×480). Carros mais antigos
@@ -59,6 +77,9 @@ use `--dart-define=SIMULAR=true`.
   padrão se a conexão funcionar. A busca roda uma vez por abertura, para não gastar a cota de telas.
 - Celular e carro dividem a mesma conexão e a mesma viagem (`CarLink.kt` guarda o motor Flutter).
 - Apagar falhas fica só no celular.
+- As métricas da Dirigir são escolhidas quando o carro conecta e não mudam até a próxima conexão.
+  Vêm da composição em pé, de cima para baixo, sem as de texto e as que o carro não tem; se forem
+  menos de sete, as de fábrica completam.
 - `lib/car/car_snapshot.dart` monta o que aparece, `lib/car/car_bridge.dart` conecta e envia,
   `PainelScreen.kt` desenha. Títulos e quantidade de itens não podem variar: o Android Auto
   contaria como tela nova e fecharia o app depois de cinco.
@@ -86,21 +107,31 @@ Mesma separação do firmware: transporte, protocolo e interface.
 | `lib/obd/ble_link.dart` | transporte BLE com `flutter_blue_plus` (serviço `FFF0`, `FFF1` notify, `FFF2` write) | `obd_ble.h` |
 | `lib/obd/ble_scanner.dart` | permissões em tempo de execução e varredura | varredura em `obd_ble.h` |
 | `lib/app/vehicle_controller.dart` | o `loop()`: um passo da fonte por vez, derivação, viagem, páginas, alertas | `eps32.ino` |
+| `lib/obd/agenda.dart` | escolhe a próxima leitura entre as que estão na tela e as obrigatórias | rodízio em `obd_elm.h` |
+| `lib/obd/pids.dart` | conversão dos PIDs que só o painel montado usa | — |
+| `lib/metrics/` | catálogo de métricas (nome, unidade, faixa, cor, PIDs), o que cada página usa e histórico do gráfico | — |
+| `lib/layout/` | grade, blocos, regras de mover e redimensionar, rascunho do editor com desfazer | — |
+| `lib/app/layout_prefs.dart` | guarda o painel montado | — |
+| `lib/car/` | o que vai para a tela do Android Auto | — |
+| `lib/ui/pages/editor_page.dart` | editor; a lista é `metric_picker_page.dart` e o painel pronto, `panel_page.dart` | — |
 | `lib/ui/` | tema, formatação, widgets (gauge, cards, barras, sparkline, barra de status, alerta) e páginas | `ui.h` |
 | `test/` | testes de protocolo (com um ELM de mentira), derivação, mock, controlador e widgets | — |
 
 ### Protocolo (porte fiel do firmware)
 
 - Sequência de inicialização `ATZ`, `ATE0`, `ATL0`, `ATS0`, `ATH0`, `ATSP0`, `ATAT1`, depois
-  `0100` com 10 s de timeout (força a busca de protocolo), `0120`/`0140` para a máscara de PIDs
+  `0100` com 10 s de timeout (força a busca de protocolo), `0120` a `01A0` para a máscara de PIDs
   suportados e `ATDPN` para o protocolo. Se `0100` não responde, fica em "sem ECU" e tenta de
   novo a cada 5 s (ignição desligada).
 - Cada comando termina em `\r`; a resposta termina no prompt `>`. **Um comando por vez**:
   `ElmSource.cmd()` enfileira; nunca há dois comandos em voo.
 - Rápidos em rodízio (`0C` rpm, `0D` velocidade, `10` MAF ou `0B` MAP), rodada mínima a cada
-  150 ms. Lentos em 13 posições, uma por segundo: `05`, `ATRV`, `01` (luz/falhas), `0F`, `04`,
-  `11`, `06`, `07`, `0E`, `14`, `15`, `03`, `2F` ou `21`. Uma vez: `1C` (norma) e `0902` (VIN
-  multi-quadro CAN). Só pede os PIDs que a ECU declarou.
+  150 ms. Cada rodada leva também até duas leituras da **agenda** (`agenda.dart`), que só pede o
+  que está na tela do celular ou do carro, mais o obrigatório para alertas e consumo: `05`, `ATRV`,
+  `01` (luz/falhas) e `0F`. Vence primeiro quem tem o menor prazo: 3,5 s para o que muda rápido
+  (cresce quando há muitas) e 8 a 12 s para o que muda devagar. A 200 ms por comando, no teste:
+  rpm a cada 1 s e nenhuma leitura lenta acima de 14 s.
+- Uma vez: `1C` (norma) e `0902` (VIN multi-quadro CAN). Só pede os PIDs que a ECU declarou.
 - Modo `03` com o byte de contagem em CAN (protocolos 6-9, A, B, C); modo `04` para apagar.
 - Consumo: `L/h = MAF × 3600 ÷ (AFR × densidade)`. Sem MAF (caso da TR4), speed-density:
   `MAF ≈ rpm/60 ÷ 2 × cilindrada × ρ(MAP, IAT) × VE`, com AFR 13.2, densidade 750 g/L,

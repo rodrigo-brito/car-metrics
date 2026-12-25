@@ -1,6 +1,10 @@
 import '../l10n/strings.dart';
 import '../app/vehicle_controller.dart';
 import '../data/vehicle_data.dart';
+import '../layout/panel_layout.dart';
+import '../metrics/catalog.dart';
+import '../metrics/metric.dart';
+import '../metrics/pages.dart';
 import '../ui/format.dart';
 import '../ui/levels.dart';
 import '../ui/theme.dart';
@@ -21,48 +25,47 @@ enum CarIssue {
       };
 }
 
+/// Métricas da aba Dirigir do carro, fora a velocidade, que já é o velocímetro: as do painel
+/// montado, em ordem de leitura, completadas com as de fábrica até a quantidade que a tela espera.
+/// Métrica de texto não cabe num mostrador.
+List<String> carDriveSelection(PanelLayout? layout, Set<int>? supported) {
+  final composition = layout?.portrait ?? layout?.landscape;
+  final chosen = [
+    for (final b in composition?.inReadingOrder ?? const [])
+      if (b.metric case final Metric m? when !m.isText && m.id != 'speed' && m.availableWith(supported)) m.id,
+  ];
+  return {...chosen, ...carDriveMetrics}.take(carDriveMetrics.length).toList();
+}
+
 /// Monta o que a tela do Android Auto mostra, já formatado: o Kotlin só desenha.
 ///
-/// Os títulos e a quantidade de itens são SEMPRE os mesmos. O Android Auto conta como tela
-/// nova qualquer mudança neles, e fecha o app depois de cinco; valores podem mudar à vontade.
+/// Os títulos e a quantidade de itens são SEMPRE os mesmos durante uma sessão do carro. O Android
+/// Auto conta como tela nova qualquer mudança neles, e fecha o app depois de cinco; valores podem
+/// mudar à vontade. Por isso as métricas da aba Dirigir vêm de `carDriveMetrics` do controlador,
+/// que a `CarBridge` só troca quando o carro conecta.
 Map<String, Object?> carSnapshot(VehicleController c, {CarIssue issue = CarIssue.none}) {
-  final d = c.data;
-  final t = c.trip;
   final live = c.state == ObdState.connected || c.state == ObdState.mock;
-  final moving = (d.speedKmh ?? 0) > 2;
 
   // sem conexão, a leitura antiga não pode parecer atual
-  double? now(double? v) => live ? v : null;
+  final d = live ? c.data : VehicleData();
+  final t = live ? c.trip : TripData();
+  final speed = d.speedKmh;
+  final rpm = d.rpm;
 
-  /// [pct] = quanto do arco (0 a 1) encher; com [centered], de -1 a 1 a partir do meio.
-  Map<String, Object?> item(String title, String value, String unit, Level level,
-          {double? pct, bool centered = false}) =>
-      {
-        'title': title,
-        'value': value,
-        'unit': unit,
-        'level': level.name,
-        'pct': pct?.clamp(centered ? -1.0 : 0.0, 1.0),
-        'centered': centered,
-      };
+  /// `pct` = quanto do arco (0 a 1) encher; com `centered`, de -1 a 1 a partir do meio.
+  Map<String, Object?> item(String id) {
+    final m = metricById(id)!;
+    final r = m.read(d, t, elapsedMs: c.tripElapsedMs);
+    return {
+      'title': _title(m),
+      'value': live ? r.text : '--',
+      'unit': r.unit,
+      'level': (live ? r.level : Level.muted).name,
+      'pct': live ? r.part : null,
+      'centered': r.centered,
+    };
+  }
 
-  double? part(double? v, double lo, double hi) => v == null ? null : (v - lo) / (hi - lo);
-
-  final speed = now(d.speedKmh);
-  final rpm = now(d.rpm);
-  final cool = now(d.coolantC);
-  final batt = now(d.batteryV);
-  final kml = now(d.kmPerL);
-  final lph = now(d.fuelLph);
-  final avg = now(t.avgKmPerL);
-  final load = now(d.loadPct);
-  final throttle = now(d.throttlePct);
-  final intake = now(d.intakeC);
-  final map = now(d.mapKpa);
-  final stft = now(d.stftPct);
-  final ltft = now(d.ltftPct);
-  final loadItem =
-      item(tr.carLoad, fmt(load, 0), '%', load == null ? Level.muted : Level.accent, pct: part(load, 0, 100));
   final alert = c.alert;
   final theme = painelTheme.value;
   return {
@@ -84,37 +87,37 @@ Map<String, Object?> carSnapshot(VehicleController c, {CarIssue issue = CarIssue
       // de 50 em 50: o último dígito só tremeria
       'rpm': rpm == null ? '--' : '${(rpm / 50).round() * 50}',
       'rpmPart': ((rpm ?? 0) / dialMaxRpm).clamp(0.0, 1.0),
-      'rpmHigh': (rpm ?? 0) > 5500,
+      'rpmHigh': (rpm ?? 0) > rpmHigh,
     },
-    'drive': [
-      live && moving
-          ? item(tr.carConsumption, fmt(kml, (kml ?? 0) >= 10 ? 0 : 1), tr.kmPerL, kmPerLLevel(kml), pct: part(kml, 0, 20))
-          : item(tr.carConsumption, fmt(lph, 1), tr.lPerH, fuelLphLevel(lph), pct: part(lph, 0, 10)),
-      item(tr.carAverage, fmt(avg, (avg ?? 0) >= 10 ? 0 : 1), tr.kmPerL, avgKmPerLLevel(avg), pct: part(avg, 0, 20)),
-      item(tr.carEngine, fmt(cool, 0), '°C', coolantLevel(cool), pct: part(cool, 40, 130)),
-      item(tr.carBattery, fmt(batt, 1), 'V', batteryLevel(batt), pct: part(batt, 11, 16)),
-      loadItem,
-    ],
-    'engine': [
-      loadItem,
-      item(tr.carThrottle, fmt(throttle, 0), '%', throttle == null ? Level.muted : Level.ok,
-          pct: part(throttle, 0, 100)),
-      item(tr.carIntake, fmt(intake, 0), '°C', intake == null ? Level.muted : Level.accent, pct: part(intake, 0, 80)),
-      item('MAP', fmt(map, 0), 'kPa', map == null ? Level.muted : Level.accent, pct: part(map, 0, 110)),
-      item(tr.carTrimShort, fmtSigned(stft, 1), '%', trimLevel(stft), pct: part(stft, 0, 25), centered: true),
-      item(tr.carTrimLong, fmtSigned(ltft, 1), '%', trimLevel(ltft), pct: part(ltft, 0, 25), centered: true),
-    ],
+    // os cinco primeiros são os da tela comum; os dois últimos completam a de 1080p
+    'drive': [for (final id in c.carDriveMetrics) item(id)],
+    'engine': [for (final id in const ['load', 'throttle', 'intake', 'map', 'trimShort', 'trimLong']) item(id)],
+    // completam a aba Motor em 1080p
+    'engineExtra': [item('coolant'), item('battery')],
     'status': [
       {'title': tr.carAdapter, 'text': _adapterText(c, issue)},
-      {'title': tr.carMil, 'text': _milText(d, live)},
-      {'title': tr.carDtcs, 'text': _dtcText(d, live)},
+      {'title': tr.carMil, 'text': _milText(c.data, live)},
+      {'title': tr.carDtcs, 'text': _dtcText(c.data, live)},
       {
         'title': tr.carTrip,
-        'text': '${fmt(t.distanceKm, 1)} km · ${fmt(t.fuelL, 2)} L · ${tr.max} ${fmt(t.maxSpeed, 0)} km/h',
+        'text': '${fmt(c.trip.distanceKm, 1)} km · ${fmt(c.trip.fuelL, 2)} L · ${tr.max} ${fmt(c.trip.maxSpeed, 0)} km/h',
       },
     ],
   };
 }
+
+String _title(Metric m) => switch (m.id) {
+      'consumption' => tr.carConsumption,
+      'avgKmPerL' => tr.carAverage,
+      'coolant' => tr.carEngine,
+      'battery' => tr.carBattery,
+      'load' => tr.carLoad,
+      'throttle' => tr.carThrottle,
+      'intake' => tr.carIntake,
+      'trimShort' => tr.carTrimShort,
+      'trimLong' => tr.carTrimLong,
+      _ => m.short.replaceRange(0, 1, m.short[0].toUpperCase()),
+    };
 
 String _adapterText(VehicleController c, CarIssue issue) {
   if (issue != CarIssue.none) return issue.message;

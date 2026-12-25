@@ -26,6 +26,12 @@ CONDUCIR
 • Carga del motor y posición de la mariposa
 • Resumen del viaje: distancia, combustible usado, tiempo y velocidad máxima
 
+ARMA TU PANEL
+• Elige qué aparece en la pantalla entre más de 50 métricas
+• Arrastra los bloques y cambia su tamaño con el dedo
+• Muestra cada valor como número, barra, arco, aguja o gráfico
+• Un panel en vertical y otro en horizontal, si quieres
+
 MOTOR
 • Presión del múltiple (MAP), temperatura de admisión y avance de encendido
 • Ajuste de combustible a corto y largo plazo
@@ -60,8 +66,8 @@ Los datos disponibles varían según el auto. No uses el teléfono mientras cond
 ## Notas da versão (500)
 
 ```
-• Conexión más estable: se reconecta sola si se cae la señal
-• La pantalla queda encendida mientras el panel está abierto
-• Elige el adaptador en la pantalla de Android Auto
-• Ahora en español e inglés
+• Arma tu propio panel: toca el lápiz, elige las métricas y arrastra los bloques
+• Más de 20 métricas nuevas, como aceite, potencia, par y turbo (si el auto las informa)
+• Seis formatos, incluidos aguja y gráfico
+• La pantalla de Android Auto sigue las métricas que elegiste
 ```

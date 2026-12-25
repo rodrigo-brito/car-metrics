@@ -4,6 +4,7 @@ import '../l10n/strings.dart';
 import '../config.dart';
 import '../data/vehicle_data.dart';
 import 'obd_source.dart';
+import 'pids.dart';
 
 /// Simula um ciclo urbano/rodoviário com física simplificada, para
 /// desenvolver a interface sem o carro. Porte do `obd_mock.h`.
@@ -50,6 +51,15 @@ class MockSource extends ObdSource {
   String get protocol => tr.simulation;
   @override
   int get signalDbm => -55;
+
+  /// Carro completo, menos alguns PIDs, para o editor mostrar também o que o carro não tem:
+  /// tanque, pressão absoluta da flauta, bateria híbrida e hodômetro.
+  @override
+  Set<int> get supportedPids => _pids;
+  static final Set<int> _pids = {
+    0x01, 0x03, 0x04, 0x05, 0x06, 0x07, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F, 0x10, 0x11, 0x14, 0x15, 0x1C, 0x21, //
+    ...extraPids.keys.toSet().difference({0x23, 0x5B, 0xA6}),
+  };
 
   @override
   Future<void> update(VehicleData d) async {
@@ -124,6 +134,34 @@ class MockSource extends ObdSource {
     d.milOn = mil;
     d.dtcCount = mil ? 1 : 0;
     d.distMilKm = mil ? (now - 45000) / 1000.0 * 0.02 : 0.0;
+    final throttle = d.throttlePct!;
+    d.extra.addAll({
+      0x08: -1.5 + sin(now / 1700.0),
+      0x09: 2.0,
+      0x0A: 380,
+      0x1F: now / 1000.0,
+      0x22: 350 + load * 40,
+      0x24: 1 + 0.03 * sin(now / 350.0),
+      0x2C: _speed > 40 ? 12 : 0,
+      0x2E: _coolant > 70 ? 20 : 0,
+      0x31: 1250,
+      0x33: 92,
+      0x34: 1 + 0.03 * sin(now / 350.0),
+      0x3C: 250 + load * 450,
+      0x42: batt - 0.1,
+      0x43: load * 90,
+      0x44: 1,
+      0x45: (throttle - 12).clamp(0.0, 100.0),
+      0x46: 25,
+      0x49: (throttle - 5).clamp(0.0, 100.0),
+      0x4C: throttle,
+      0x52: 27,
+      0x5A: (throttle - 5).clamp(0.0, 100.0),
+      0x5C: _coolant + 4,
+      0x5E: maf * 3600 / (fuelAfr * fuelDensity),
+      0x62: load * 100 - 8,
+      0x63: 165,
+    });
     d.updatedAt = now;
   }
 

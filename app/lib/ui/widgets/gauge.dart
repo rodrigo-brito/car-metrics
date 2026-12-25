@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../format.dart';
+import '../levels.dart';
 import '../theme.dart';
 import 'sport_dials.dart';
 
@@ -48,7 +49,7 @@ class SpeedGauge extends StatelessWidget {
               SizedBox(height: size * 0.06),
               Text(
                 '${fmt(rpm, 0)} rpm',
-                style: TextStyle(color: r > 5500 ? Palette.bad : t.txt, fontSize: size * 0.075),
+                style: TextStyle(color: r > rpmHigh ? Palette.bad : t.txt, fontSize: size * 0.075),
               ),
             ],
           ),

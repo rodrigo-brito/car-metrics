@@ -19,7 +19,7 @@ const engineVe = 0.85;
 /// Intervalos (ms)
 const uiRefreshMs = 100; // redesenho da tela
 const obdFastMs = 150; // ciclo mínimo da rodada rpm, velocidade, MAF/MAP (um PID por passo)
-const obdSlowMs = 1000; // demais PIDs, em rodízio de 13 posições
+const obdSlowMs = 12000; // idade em que temperaturas, tensão, distâncias e luz são relidas
 
 /// Alertas em tela cheia (ms de exibição e limites)
 const alertShowMs = 4000;
@@ -33,3 +33,6 @@ const inclineRollWarn = 15.0;
 const inclineRollDanger = 25.0;
 const inclinePitchWarn = 20.0;
 const inclinePitchDanger = 30.0;
+
+/// Acima desta velocidade o editor do painel fica bloqueado.
+const double editMaxKmh = 5;

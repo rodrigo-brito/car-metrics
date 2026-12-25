@@ -68,8 +68,9 @@ class PainelCarTest {
     private val sample = mapOf(
         "needsSetup" to false,
         "gauge" to mapOf("speed" to "88", "rpm" to "2500", "rpmPart" to 0.36, "speedPart" to 0.37, "rpmHigh" to false),
-        "drive" to List(5) { item("d$it", "14.1", null) },
+        "drive" to List(7) { item("d$it", "14.1", null) },
         "engine" to List(6) { item("e$it", "+2.5", if (it == 0) null else 0.4) },
+        "engineExtra" to List(2) { item("x$it", "92", 0.5) },
         "status" to List(4) { mapOf("title" to "s$it", "text" to "x") },
     )
 
@@ -99,6 +100,27 @@ class PainelCarTest {
         val pane = (screen(6, 800, 400).content() as PaneTemplate).pane
         assertNotNull(pane.image)
         assertEquals(4, pane.rows.size)
+    }
+
+    /** Com menos lugar, saem as últimas: as primeiras são as que a pessoa pôs no alto do painel. */
+    @Test
+    fun telaBaixaUsaAsMetricasNaOrdemEscolhida() = inst.runOnMainSync {
+        fun texts(w: Int, h: Int) =
+            ((screen(8, w, h).content() as SectionedItemTemplate).sections.single() as GridSection)
+                .let { s -> gridTitles(s) }
+        assertEquals(listOf("d4", "d1", "d6", "s1"), texts(800, 400))
+        assertEquals(listOf("d3", "d1", "d4"), texts(770, 480))
+    }
+
+    private fun gridTitles(section: GridSection): List<String> {
+        val out = mutableListOf<String>()
+        section.itemsDelegate.requestItemRange(0, section.itemsDelegate.size - 1, object : androidx.car.app.OnDoneCallback {
+            override fun onSuccess(response: androidx.car.app.serialization.Bundleable?) {
+                @Suppress("UNCHECKED_CAST")
+                out += (response!!.get() as List<androidx.car.app.model.GridItem>).map { it.title.toString() }
+            }
+        })
+        return out
     }
 
     @Test

@@ -1,10 +1,18 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../l10n/strings.dart';
 import '../config.dart';
 import '../data/vehicle_data.dart';
+import '../layout/block.dart';
+import '../layout/composition.dart';
+import '../layout/panel_layout.dart';
+import '../metrics/catalog.dart';
+import '../metrics/history.dart';
+import '../metrics/pages.dart';
+import '../metrics/pages.dart' as pages show carDriveMetrics;
 import '../obd/obd_source.dart';
 import '../ui/format.dart';
 
@@ -21,7 +29,10 @@ class ActiveAlert {
 /// Equivalente ao `loop()` do firmware: dirige a fonte de dados um passo por vez,
 /// deriva consumo, integra a viagem, cuida de páginas e alertas, e avisa a interface.
 class VehicleController extends ChangeNotifier {
-  VehicleController({int Function()? clock}) : _clock = clock ?? _wallClock;
+  VehicleController({int Function()? clock}) : _clock = clock ?? _wallClock {
+    painelLayout.addListener(_onLayout);
+    _readLayout();
+  }
 
   static int _wallClock() => DateTime.now().millisecondsSinceEpoch;
 
@@ -37,6 +48,114 @@ class VehicleController extends ChangeNotifier {
   ObdSource? _source;
   ObdSource? get source => _source;
   ObdState get state => _source?.state ?? ObdState.idle;
+
+  static const _kPids = 'car_pids';
+  Set<int>? _lastCarPids;
+
+  /// PIDs do carro conectado ou, desconectado, os do último; `null` = nunca conectou.
+  Set<int>? get supportedPids => _source?.supportedPids ?? _lastCarPids;
+
+  Future<void> loadLastCar() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      final saved = p.getStringList(_kPids);
+      if (saved == null || _lastCarPids != null) return;
+      _lastCarPids = saved.map(int.tryParse).nonNulls.toSet();
+      notifyListeners();
+    } catch (_) {
+      // sem preferências: vale como carro desconhecido
+    }
+  }
+
+  void _rememberPids(ObdSource src) {
+    final pids = src.supportedPids;
+    if (src.state != ObdState.connected || pids == null || setEquals(pids, _lastCarPids)) return;
+    _lastCarPids = pids;
+    unawaited(_savePids(pids));
+  }
+
+  Future<void> _savePids(Set<int> pids) async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setStringList(_kPids, [for (final v in pids) '$v']);
+    } catch (_) {
+      // sem preferências: vale só até fechar o app
+    }
+  }
+
+  /// Métricas da página Dirigir do celular: as do painel montado pela pessoa ou as de fábrica.
+  List<String> get driveMetrics => _driveMetrics;
+  List<String> _driveMetrics = drivePageMetrics;
+
+  /// Orientação em que o painel montado está na tela; cada uma pode ter as suas métricas.
+  PanelGrid _driveGrid = PanelGrid.portrait;
+  set driveGrid(PanelGrid grid) {
+    if (grid == _driveGrid) return;
+    _driveGrid = grid;
+    _readLayout(); // sem avisar: quem muda é a própria página, ao se desenhar
+  }
+
+  void _onLayout() {
+    _readLayout();
+    notifyListeners();
+  }
+
+  /// Blocos que o editor está mostrando, no lugar dos salvos; `null` = editor fechado.
+  List<Block>? _draft;
+  set draft(List<Block>? blocks) {
+    _draft = blocks;
+    _readLayout();
+  }
+
+  /// A lista de métricas está aberta: lê tudo o que o carro tem, para mostrar os valores.
+  bool browsing = false;
+
+  /// Não se mexe no painel com o carro andando. A simulação anda sempre, então não conta.
+  bool get editingLocked => state != ObdState.mock && (data.speedKmh ?? 0) > editMaxKmh;
+
+  void _readLayout() {
+    final blocks = _draft ?? painelLayout.value?.forGrid(_driveGrid).blocks;
+    _driveMetrics = blocks == null ? drivePageMetrics : [for (final b in blocks) b.metricId];
+    keepHistoryOf({
+      for (final b in blocks ?? const <Block>[])
+        if (b.format == BlockFormat.graph) b.metricId,
+    });
+  }
+
+  final Map<String, MetricHistory> _histories = {};
+
+  /// O último minuto da métrica; `null` se ela não está em nenhum gráfico.
+  MetricHistory? historyOf(String metricId) => _histories[metricId];
+
+  /// Só estas têm o histórico guardado. As que já estavam continuam de onde pararam.
+  void keepHistoryOf(Set<String> metricIds) {
+    _histories.removeWhere((id, _) => !metricIds.contains(id));
+    for (final id in metricIds) {
+      _histories.putIfAbsent(id, MetricHistory.new);
+    }
+  }
+
+  void _sampleHistories(int now) {
+    if (_page != 0) return; // fora da página o carro não é consultado: o valor guardado está velho
+    _histories.forEach((id, h) {
+      final r = metricById(id)?.read(data, trip, elapsedMs: tripElapsedMs);
+      if (r != null) h.add(now, r);
+    });
+  }
+
+  /// A tela do Android Auto está aberta. Ela mostra Dirigir e Motor, seja qual for a página no celular.
+  bool carActive = false;
+
+  /// Métricas da aba Dirigir do carro. Só mudam quando o carro conecta (`carSnapshot` diz por quê).
+  List<String> carDriveMetrics = pages.carDriveMetrics;
+
+  Set<int> _wanted() => pidsFor([
+        if (_page == 0) ...driveMetrics,
+        if (carActive) ...carDriveMetrics,
+        if (_page == 1 || carActive) ...enginePageMetrics,
+        if (_page == 2) ...diagPageMetrics,
+        if (browsing) ...metricCatalog.map((m) => m.id),
+      ], supportedPids);
 
   int _page = 0;
   int get page => _page;
@@ -107,6 +226,7 @@ class VehicleController extends ChangeNotifier {
     _aCool = _aBatt = _aMil = false;
     _o2Idx = 0;
     o2History.fillRange(0, o2History.length, 0.45);
+    _histories.updateAll((_, __) => MetricHistory());
     notifyListeners();
     final bool ok;
     try {
@@ -139,9 +259,11 @@ class VehicleController extends ChangeNotifier {
     if (_busy || src == null) return;
     _busy = true;
     try {
+      src.wanted = _wanted();
       await src.update(data);
       if (_source != src) return; // parou ou trocou de fonte durante a leitura
       if (src.state == ObdState.error) _scheduleReconnect(src);
+      _rememberPids(src);
       final now = _clock();
       deriveAndIntegrate(data, trip, now - _lastIntegrate);
       _lastIntegrate = now;
@@ -152,6 +274,7 @@ class VehicleController extends ChangeNotifier {
       if (_alert == null) _checkAlerts(now);
       if (now - _lastNotify >= uiRefreshMs) {
         _lastNotify = now;
+        _sampleHistories(now);
         final o2 = data.o2s1V;
         if (o2 != null) {
           o2History[_o2Idx] = o2;
@@ -306,6 +429,7 @@ class VehicleController extends ChangeNotifier {
 
   @override
   void dispose() {
+    painelLayout.removeListener(_onLayout);
     _timer?.cancel();
     _alertTimer?.cancel();
     _reconnectTimer?.cancel();
